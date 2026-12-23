@@ -165,3 +165,13 @@ pre { margin: 0; overflow-x: auto; white-space: pre-wrap; font-size: .82rem; tex
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 a.link { color: var(--main); font-weight: 600; padding: 8px; }
 #status button { display: block; background: none; border: 0; border-radius: 4px; text-align: start; color: #ffc34d; padding: 4px 0; min-height: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.quota { background: var(--well); border-radius: 16px; padding: 16px; display: grid; gap: 14px; }
+.spent progress::-webkit-progress-bar { background: var(--bad); }
+#quota { font-size: .82rem; color: #cbc5f5; }
+#quota label { gap: 6px; font-weight: 500; }
+#quota progress { height: 6px; }
+#quota progress::-webkit-progress-bar { background: #ffffff2b; }
+#quota .spent progress::-webkit-progress-bar { background: #ff7d8d; }
+#quota progress::-webkit-progress-value { background: #ffc34d; }
+#quota small { color: inherit; }
+@media (max-width: 860px) { #quota { display: none; } }

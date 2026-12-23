@@ -120,6 +120,22 @@ def test_token_is_kept_without_a_connection(client, monkeypatch):
     assert config.settings()["hf_token"] == "hf_x"
 
 
+def test_quota(client, monkeypatch):
+    assert client.get("/api/quota").json() == {"reason": "noToken"}
+    client.post("/api/settings", json={"hf_token": "hf_x"})
+    runs = {"used": 9, "limit": 10, "remaining": 1, "resetsAt": "2026-12-24T12:30:00Z"}
+    full = {"base": 300, "current": -2.5, "resetsAt": None, "runs": runs}
+    seen = serve(monkeypatch, lambda r: httpx.Response(200, json=full))
+    assert client.get("/api/quota").json() == {
+        "seconds": {"left": 0, "total": 300, "resets": None},
+        "runs": {"left": 1, "total": 10, "resets": "2026-12-24T12:30:00Z"},
+    }
+    assert str(seen[0].url) == studio.QUOTA and seen[0].headers["authorization"] == "Bearer hf_x"
+    for status, reason in ((403, "forbidden"), (500, "unknown")):
+        serve(monkeypatch, lambda r, status=status: httpx.Response(status, json={}))
+        assert client.get("/api/quota").json() == {"reason": reason}
+
+
 def test_token_goes_only_to_the_space():
     assert backends.Space("hf_x", "https://example.com").headers == {}
 

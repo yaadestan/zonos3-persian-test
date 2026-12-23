@@ -32,8 +32,11 @@ async function api(path, body, method = body ? "POST" : "GET") {
 
 async function quotaMessage() {
   const { plan, download } = await api("/api/state").catch(() => ({}));
+  await readQuota();
+  const spent = ["runs", "seconds"].map((k) => quota[k]).find((q) => q && q.left < 1 && q.resets);
+  const quotaText = spent ? `${t("quotaSpent")} ${resetTime(spent.resets)}.` : t("quota");
   const waiting = plan?.mode === "local" && download && !download.ready;
-  return waiting ? `${t("quota")} ${t("quotaLocal")} ${download.done_gb} / ${download.total_gb} GB` : t("quota");
+  return waiting ? `${quotaText} ${t("quotaLocal")} ${download.done_gb} / ${download.total_gb} GB` : quotaText;
 }
 
 const field = (key, input, hint) => el("label", {}, t(key), input, hint ? el("small", {}, hint) : null);
@@ -108,6 +111,7 @@ function runner(key, output, work) {
       clearInterval(timer);
       clock.remove();
       button.disabled = false;
+      if (state.backend === "space" && state.has_hf_token && !["preview", "save", "tokenSave"].includes(key)) readQuota();
     }
   };
   return button;
@@ -525,6 +529,34 @@ const TABS = {
   },
 };
 
+// What is left of today's quota on Hugging Face, in the side rail and in the settings.
+let quota = null;
+const quotaBox = el("div", { className: "quota" });
+const figure = (n) => Math.floor(n).toLocaleString(english ? "en" : "fa");
+const resetTime = (when) => new Date(when).toLocaleString(english ? "en" : "fa", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+
+function meter(key, { left, total, resets }, short) {
+  const amount = `${figure(left)} ${t("of")} ${figure(total)}`;
+  return el("label", { className: left < 1 ? "spent" : "" }, `${t(key)}: ${amount}`, el("progress", { max: total || 1, value: left }),
+    resets && (!short || left < 1) ? el("small", {}, `${t("quotaBack")} ${resetTime(resets)}`) : null);
+}
+
+function showQuota() {
+  const rail = document.getElementById("quota"), limits = ["runs", "seconds"].filter((k) => quota?.[k]);
+  const scarce = limits.find((k) => quota[k].left < 1) ?? limits[0];  // the rail has room for one
+  rail.hidden = !scarce || state.backend !== "space";
+  rail.replaceChildren(...(scarce ? [meter(`quota_${scarce}`, quota[scarce], true)] : []));
+  const again = el("button", { type: "button", className: "quiet", onclick: async () => { again.disabled = true; await readQuota(); } }, t("quotaRead"));
+  quotaBox.hidden = !quota || quota.reason === "noToken";
+  quotaBox.replaceChildren(el("strong", {}, t("quotaTitle")),
+    ...(quota?.reason ? [el("p", {}, t(`quota_${quota.reason}`))] : limits.map((k) => meter(`quota_${k}`, quota[k]))), el("div", {}, again));
+}
+
+async function readQuota() {
+  quota = await api("/api/quota").catch(() => ({ reason: "unknown" }));
+  showQuota();
+}
+
 // The Hugging Face token: checked with Hugging Face, then kept on this computer.
 function tokenSheet() {
   const input = el("input", { type: "password", autocomplete: "off", dir: "ltr", placeholder: "hf_…" }), output = resultBox();
@@ -541,6 +573,7 @@ function tokenSheet() {
     input.value = "";
     show();
     status();
+    readQuota();
     const kept = answer.check === "removed" && state.has_hf_token;  // another one is in .env
     return [el("p", { dir: "auto" }, kept ? t("tokenElsewhere") : `${t(`token_${answer.check}`)}${answer.account ? ` ${answer.account}` : ""}`)];
   };
@@ -555,7 +588,7 @@ function tokenSheet() {
   };
   show();
   return sheet("hfToken", "key", now, field("tokenField", input, t("hfHint")), el("div", { className: "actions" }, save,
-    el("a", { className: "link", href: "https://huggingface.co/settings/tokens/new?tokenType=read", target: "_blank", rel: "noopener" }, t("tokenMake")), forget), output);
+    el("a", { className: "link", href: "https://huggingface.co/settings/tokens/new?tokenType=read", target: "_blank", rel: "noopener" }, t("tokenMake")), forget), output, quotaBox);
 }
 
 // ------------------------------------------------------------------------------------------------------------ page
@@ -591,11 +624,13 @@ function draw() {
   }));
   drawn.clear();
   status();
+  showQuota();
   open(location.hash.slice(1));
 }
 
 try { state = await api("/api/state"); } catch { /* the status line and the requests show it */ }
 draw();
+readQuota();
 api("/api/voices").then((answer) => {
   voices = answer.voices;
   // Tabs with a list of voices are drawn again only if nothing was typed yet.

@@ -29,6 +29,7 @@ from .loudness import level_wav
 
 WEB = Path(__file__).parent / "web"
 WHOAMI = "https://huggingface.co/api/whoami-v2"
+QUOTA = "https://huggingface.co/api/spaces/zero-gpu/quota"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 Level = Literal["off", "normalize", "ezafe", "smart", "full"]
 
@@ -277,6 +278,26 @@ async def save_token(body: TokenIn, request: Request):
             account = answer.json().get("name", "") if check == "valid" else ""
     config.write_json(config.SETTINGS, config.read_json(config.SETTINGS) | {"hf_token": token})
     return {"check": check, "account": account, "state": await state(request)}
+
+
+@app.get("/api/quota")
+async def quota(request: Request):
+    """What is left of the user's daily quota on Hugging Face's Spaces, or the reason why it is not known."""
+    token = config.hf_token()
+    if not token:
+        return {"reason": "noToken"}
+    try:
+        answer = await request.app.state.client.get(QUOTA, headers={"Authorization": f"Bearer {token}"}, timeout=15)
+        if answer.status_code in (401, 403):
+            return {"reason": "forbidden"}  # a fine-grained token may not read it
+        answer.raise_for_status()
+        found = answer.json()
+        limits = {"seconds": {"left": max(0, found["current"]), "total": found["base"], "resets": found["resetsAt"]}}
+        if runs := found.get("runs"):
+            limits["runs"] = {"left": max(0, runs["remaining"]), "total": runs["limit"], "resets": runs["resetsAt"]}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return {"reason": "unknown"}
+    return limits
 
 
 @app.post("/api/benchmark")

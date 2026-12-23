@@ -1,7 +1,7 @@
-"""Make the README's samples: python tools/make_samples.py [--takes 2] [--only story,...] [--dry-run]
+"""Make the README's samples: python tools/make_samples.py [--takes 2] [--only story,...] [--server URL] [--dry-run]
 
 Every take is transcribed and the closest to the text is kept in samples/. A take costs two requests on the Space and
-none on the local model. Needs PyAV for the MP3 files (it is in requirements-local.txt).
+none on the local model or on your own server. Needs PyAV for the MP3 files (it is in requirements-local.txt).
 """
 
 from __future__ import annotations
@@ -95,11 +95,11 @@ def write_readmes(results: dict[str, dict], root: Path = ROOT) -> None:
         (root / name).write_text(before + table(results, name == "README.md") + after, "utf-8", newline="\n")
 
 
-async def main(names: list[str], takes: int, dry: bool) -> None:
+async def main(names: list[str], takes: int, dry: bool, server: str = "") -> None:
     store = FOLDER / "samples.json"
     results = json.loads(store.read_text("utf-8")) if store.exists() else {}
     async with httpx.AsyncClient(timeout=httpx.Timeout(600, connect=30), verify=config.tls()) as client:
-        backend = None if dry else backends.create(config.settings(), client)
+        backend = None if dry else backends.create(config.settings() | ({"backend": "server", "server_url": server} if server else {}), client)
         for name in names:
             _, _, written, level, voice, pauses, guidance = SAMPLES[name]
             text = _prepare(written, level)
@@ -128,9 +128,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--takes", type=int, default=2)
     parser.add_argument("--only", default=",".join(SAMPLES))
+    parser.add_argument("--server", default="", help="a zonos3-serve server, instead of the backend in the settings")
     parser.add_argument("--dry-run", action="store_true", help="show the texts without using the model")
     options = parser.parse_args()
     try:
-        asyncio.run(main(options.only.split(","), options.takes, options.dry_run))
+        asyncio.run(main(options.only.split(","), options.takes, options.dry_run, options.server))
     except backends.BackendError as error:
         raise SystemExit(f"stopped: {error}") from None
