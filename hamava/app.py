@@ -25,6 +25,7 @@ from . import __version__, backends, benchmark, config, download, hardware
 from .download import G2P_PATH
 from .fa import prepare, similarity
 from .fa.g2p import G2P
+from .loudness import level_wav
 
 WEB = Path(__file__).parent / "web"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -295,7 +296,10 @@ async def speech(body: SpeechIn, request: Request):
     speakers = sorted({c.speaker for c in job.clips})
     if speakers != list(range(1, len(speakers) + 1)):
         raise ValueError("give a clip to every speaker up to the last one that has one")
-    return {"text": spoken, **_saved(await _backend(request).speech(job), "speech")}
+    result = await _backend(request).speech(job)
+    if result.audio:
+        result.audio = await run_in_threadpool(level_wav, result.audio)
+    return {"text": spoken, **_saved(result, "speech")}
 
 
 @app.post("/api/transcribe")

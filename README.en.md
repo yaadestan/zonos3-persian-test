@@ -4,6 +4,17 @@ A Persian and English studio for [ZONOS3-Small](https://huggingface.co/Zyphra/ZO
 
 [فارسی](README.md) · [Full guide (Persian)](docs/guide.fa.md)
 
+## Samples
+
+Made by ZONOS3-Small, with the level evened out by HamAva. Match compares the text with what the model hears in its own speech.
+
+| Sample | What it shows | Match |
+|---|---|---|
+| [▶ A grandmother's story, 38 s](samples/grandmother-story.mp3?raw=true) | A described voice, timed pauses and tags such as `[whispering, mysterious]`, `[gasps]` and `[laughs warmly]` | 97% |
+| [▶ Persian, text unchanged](samples/persian-off.mp3?raw=true) | The model guesses the vowels | 98% |
+| [▶ Persian, ezafe and homographs (default)](samples/persian-smart.mp3?raw=true) | The same sentence after the Persian front end | 100% |
+| [▶ Persian, all vowels](samples/persian-full.mp3?raw=true) | The same sentence with every vowel written | not measured |
+
 ## Start
 
 You need [Python](https://www.python.org/downloads/) 3.12 or newer.

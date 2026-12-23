@@ -22,6 +22,11 @@ export const STRINGS = {
   repetition_penalty: ["جریمهٔ تکرار", "Repetition penalty"],
   reference_cfg: ["شباهت به صدای مرجع", "Reference guidance"], instruction_cfg: ["پیروی از توصیف", "Description guidance"],
   tag_cfg: ["شدت برچسب‌ها", "Tag guidance"], pauses: ["مکث‌های زمان‌دار [pause:x]", "Timed [pause:x] gaps"],
+  quota: ["سهمیهٔ رایگان Space رسمی Hugging Face برای امروز تمام شده است. این سهمیه معمولاً ۲۴ ساعت پس از اولین استفاده برمی‌گردد.", "Today's free quota on Hugging Face's public Space is used up. It usually comes back 24 hours after the first use."],
+  quotaLocal: ["مدل روی همین کامپیوتر هم اجرا می‌شود و سهمیه نمی‌خواهد، اما دانلودش هنوز تمام نشده است:", "The model also runs on this computer without a quota, but its download is not finished yet:"],
+  takes: ["تعداد برداشت", "Takes"],
+  takesHint: ["چند نسخه می‌سازد، هرکدام را دوباره به متن تبدیل می‌کند و دقیق‌ترین را اول نشان می‌دهد. برای بیش از یک برداشت، هر برداشت دو درخواست مصرف می‌کند.", "Makes several versions, transcribes each and shows the most accurate first. With more than one, each take uses two requests."],
+  keepVoice: ["همین صدا را برای متن‌های بعدی نگه دار", "Keep this voice for the next texts"], kept2: ["این صدا اکنون صدای مرجع است", "This is now the reference voice"],
   make: ["ساخت صدا", "Generate"], working: ["در حال انجام…", "Working…"], seconds: ["ثانیه", "s"],
   coldStart: ["درخواست اول ممکن است تا یک دقیقه طول بکشد.", "The first request can take up to a minute."],
   savedAs: ["ذخیره شد در outputs/", "Saved in outputs/"], sent: ["متن فرستاده‌شده به مدل", "Text sent to the model"],
@@ -72,12 +77,17 @@ export const STRINGS = {
   micFailed: ["دسترسی به میکروفون ممکن نشد", "The microphone could not be opened"], offline: ["برنامه پاسخ نمی‌دهد؛ آیا هنوز در حال اجراست؟", "The studio does not answer; is it still running?"],
 };
 
+// [text, voice description, advanced settings, name on the button]
+const STORY = "[warm, gentle] یکی بود، یکی نبود. [pause:0.7] غیر از خدای مهربان، هیچ‌کس نبود. [pause:0.8] [soft chuckle] در یک روستای کوچک، پیرزنی بود که یک خانه‌ی نُقلی داشت. [pause:0.6] [whispering, mysterious] یک شبِ سرد، باد می‌آمد و باران می‌بارید... [gasps] که ناگهان، تَق تَق تَق! در زدند! [pause:0.7] [curious] پیرزن گفت: کیه، کیه در می‌زنه؟ [pause:0.5] [tiny, trembling voice] منم، گنجشکِ کوچولو. خیس شدم، سردمه! [pause:0.6] [tender, loving] پیرزن گفت: الهی قربونت برم، بیا تو عزیزم. [laughs warmly]";
+const GRANDMOTHER = "An elderly Iranian grandmother, about seventy-five, telling a bedtime story to her grandchildren in Persian. Warm, soft, slightly raspy and aged voice, slow and expressive, full of love. Close miked in a quiet room.";
+
 export const EXAMPLES = [
   ["سلام! به هم‌آوا خوش آمدید. امروز هوا خیلی خوب است.", ""],
   ["کتاب‌های قدیمی کتابخانه ملی ایران در ۲۵ سالن نگهداری می‌شوند و ۴۸٪ آن‌ها بازسازی شده‌اند.", ""],
   ["کرم خاکی در گل باغچه زندگی می‌کند، اما گل سرخ در گلدان است.", ""],
   ["[laughs] باورم نمی‌شود! [sighs] بالاخره تمام شد.", "A cheerful young woman, close to the microphone"],
   ["بنی‌آدم اعضای یک پیکرند، که در آفرینش ز یک گوهرند.", "A warm, slow, deep-voiced elderly male storyteller"],
+  [STORY, GRANDMOTHER, { pauses: true, instruction_cfg: 1.8, tag_cfg: 1.5, temperature: 0.7 }, "👵 قصهٔ مادربزرگ"],
   ["Hello! This is ZONOS3-Small, and this studio speaks both English and Persian.", ""],
   ["[whispering] The map ends here. [pause:0.8] Beyond that ridge, we find our own way.", "Whispering, close to the mic"],
 ];

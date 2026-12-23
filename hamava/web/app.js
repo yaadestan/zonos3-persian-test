@@ -21,8 +21,17 @@ async function api(path, body, method = body ? "POST" : "GET") {
     response = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
   } catch { throw new Error(t("offline")); }
   const answer = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(answer.error ?? answer.detail?.[0]?.msg ?? `HTTP ${response.status}`);
+  if (!response.ok) {
+    const message = answer.error ?? answer.detail?.[0]?.msg ?? `HTTP ${response.status}`;
+    throw new Error(/ZeroGPU|GPU quota/i.test(message) ? await quotaMessage() : message);
+  }
   return answer;
+}
+
+async function quotaMessage() {
+  const { plan, download } = await api("/api/state").catch(() => ({}));
+  const waiting = plan?.mode === "local" && download && !download.ready;
+  return waiting ? `${t("quota")} ${t("quotaLocal")} ${download.done_gb} / ${download.total_gb} GB` : t("quota");
 }
 
 const field = (key, input, hint) => el("label", {}, t(key), input, hint ? el("small", {}, hint) : null);
@@ -111,6 +120,7 @@ function audioSource(samples = false) {
   };
   return {
     node: el("div", { className: "row" }, el("label", {}, t("file"), file), list && field("sample", list), button, audio),
+    set: (value) => { file.value = ""; if (list) list.value = ""; show(value); },
     get: async () => blob ? toBase64(blob) : list?.value ? (await api(`/api/voices/${list.value}`)).data : null,
   };
 }
@@ -126,6 +136,10 @@ function advanced() {
   return {
     node: el("details", {}, el("summary", {}, t("advanced")), el("div", {},
       el("div", { className: "row" }, ...Object.entries(inputs).map(([key, input]) => field(key, input))), pausesLabel)),
+    set: (values = {}) => {
+      pauses.checked = Boolean(values.pauses);
+      for (const [key, input] of Object.entries(inputs)) input.value = values[key] ?? "";
+    },
     get: () => ({
       pauses: pauses.checked,
       ...Object.fromEntries(Object.entries(inputs).filter(([, i]) => i.value !== "").map(([k, i]) => [k, Number(i.value)])),
@@ -167,11 +181,12 @@ const TABS = {
   speak() {
     const text = area(EXAMPLES[0][0]), level = levelSelect(), description = el("input", { dir: "auto", placeholder: t("descriptionHint") });
     const source = audioSource(true), transcript = el("input", { dir: "auto" }), more = advanced();
+    const takes = select([1, 2, 3, 4, 5].map((n) => [n, n]), 1);
     const preview = resultBox(), output = resultBox();
     const need = () => { if (!text.value.trim()) throw new Error(t("noText")); };
     return [
-      el("div", { className: "chips", "aria-label": t("examples") }, ...EXAMPLES.map(([sample, voice]) =>
-        el("button", { type: "button", dir: "auto", onclick: () => { text.value = sample; description.value = voice; } }, sample.slice(0, 32) + "…"))),
+      el("div", { className: "chips", "aria-label": t("examples") }, ...EXAMPLES.map(([sample, voice, settings, name]) =>
+        el("button", { type: "button", dir: "auto", onclick: () => { text.value = sample; description.value = voice; more.set(settings); } }, name ?? sample.slice(0, 32) + "…"))),
       field("text", text),
       el("div", { className: "chips", dir: "ltr", "aria-label": t("tags") }, ...TAGS.map((tag) =>
         el("button", { type: "button", onclick: () => insert(text, tag) }, tag))),
@@ -189,15 +204,39 @@ const TABS = {
       preview,
       field("description", description),
       el("fieldset", {}, el("legend", {}, t("voice")), el("small", {}, t("voiceHint")), source.node, field("transcriptOf", transcript)),
-      more.node,
-      el("div", {}, runner("make", output, async () => {
+      field("takes", takes, t("takesHint")), more.node,
+      el("div", {}, runner("make", output, async (box) => {
         need();
-        const data = await source.get();
-        const answer = await api("/api/speech", {
-          text: text.value, level: level.value, description: description.value,
-          clips: data ? [{ data, text: transcript.value }] : [], ...more.get(),
-        });
-        return [...player(answer), el("small", {}, t("sent")), el("p", { className: "spoken", dir: "auto" }, answer.text)];
+        const data = await source.get(), options = more.get(), count = Number(takes.value), made = [], written = text.value;
+        const first = options.seed ?? Math.floor(Math.random() * 1e6);
+        const card = (take) => el("div", { className: "result" }, ...player(take),
+          take.heard ? el("p", { dir: "auto" }, el("strong", {}, `${Math.round(take.heard.similarity * 100)}% `), take.heard.text) : null,
+          el("small", { dir: "ltr" }, `seed ${take.seed}`),
+          el("div", {}, el("button", { type: "button", className: "quiet", onclick: async (event) => {
+            source.set(await (await fetch(take.url)).blob());
+            transcript.value = take.text.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+            event.target.textContent = t("kept2");
+          } }, t("keepVoice"))));
+        for (let i = 0; i < count; i++) {
+          let take;
+          try {
+            take = await api("/api/speech", {
+              text: written, level: level.value, description: description.value,
+              clips: data ? [{ data, text: transcript.value }] : [], ...options, seed: first + i,
+            });
+            take.seed = first + i;
+            made.push(take);
+            box.append(card(take));
+            if (count > 1) take.heard = await api("/api/transcribe", { audio: await toBase64(await (await fetch(take.url)).blob()), expected: written });
+          } catch (error) {
+            if (!made.length) throw error;
+            box.append(el("p", { className: "error", dir: "auto" }, error.message));  // keep the takes that worked
+            break;
+          }
+        }
+        made.sort((a, b) => (b.heard?.similarity ?? 0) - (a.heard?.similarity ?? 0));
+        const problem = box.querySelector(":scope > .error");
+        return [...made.map(card), problem, el("small", {}, t("sent")), el("p", { className: "spoken", dir: "auto" }, made[0].text)].filter(Boolean);
       })),
       output,
     ];
