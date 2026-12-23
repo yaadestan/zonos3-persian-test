@@ -8,11 +8,11 @@ A Persian and English studio for [ZONOS3-Small](https://huggingface.co/Zyphra/ZO
 
 ## Samples
 
-Made by ZONOS3-Small, with the level evened out by HamAva. Match compares the text with what the model hears in its own speech.
+Made by ZONOS3-Small, with the level evened out by HamAva. Match is scored by machine, not by a person: the model writes down its own speech, and that is compared with the text.
 
 <!-- samples -->
 
-| Sample | What it shows | Text sent to the model | Match |
+| Sample | What it shows | Text sent to the model | Match (automatic) |
 |---|---|---|---|
 | [▶ A grandmother's memory](https://yaadestan.github.io/zonos3-persian-test/#story) | Changing emotions, a laugh, a gasp and timed pauses | [warm] بیا عزیزم، بیا بشین پیشِ خودم. [pause:0.5] یه چیزی برات تعریف کنم، مالِ وقتیه که خودمم قدِ تو بودم. [pause:0.7] یه شبِ زمستون بود، برف اومده بود تا زانو. [pause:0.4] همهْ خواب بودن، که یهو... [gasps] یکی محکم زد به در! [pause:0.6] مامانم یواش گفت: [whispering, worried, asking] این وقتِ شب کیه آخه؟ [pause:0.6] [surprised] در رو که باز کردیم، دیدیم یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [tender, with pity] الهی بمیرم! آوردیمش بغلِ بخاری، یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [warm, smiling] از اون شب به بَعد، دیگه مالِ خودمون بود. | – |
 | [▶ One sentence, four moods](https://yaadestan.github.io/zonos3-persian-test/#emotions) | The same words happy, tearful, angry and whispered | [overjoyed, laughing] وای، بالاخره اومدی! [pause:0.9] [crying, voice breaking] وای... بالاخره اومدی... [pause:0.9] [furious, shouting] وای! بالاخره اومدی؟! [pause:0.9] [whispering secretly] وای، بالاخره اومدی. | 100% |
@@ -31,7 +31,7 @@ Made by ZONOS3-Small, with the level evened out by HamAva. Match compares the te
 
 <!-- /samples -->
 
-Click a name to play it on the [samples page](https://yaadestan.github.io/zonos3-persian-test/?lang=en). Match checks the words only, not the tone or the vowels. `python tools/make_samples.py` makes the samples and this table again.
+Click a name to play it on the [samples page](https://yaadestan.github.io/zonos3-persian-test/?lang=en). Match checks the words only: the tone or the vowels can be wrong even at 100%. `python tools/make_samples.py` makes the samples and this table again.
 
 ![The speech tab and the pronunciation editor](docs/images/studio.png)
 
@@ -93,7 +93,7 @@ The Pokka tab also speaks the same text with [Pokka](https://huggingface.co/bgub
 
 ## Tested hardware
 
-This table fills with the results users send. RTF is seconds of work per second of speech: lower is better. Match compares the text with what the model hears in its own speech.
+This table fills with the results users send. RTF is seconds of work per second of speech: lower is better. Match is scored by machine: it compares the text with what the model hears in its own speech.
 
 **Add yours:** in Settings press "Benchmark this hardware", then "Share the result on GitHub". A filled-in issue opens; submitting it adds the result to this table.
 

@@ -170,7 +170,7 @@ def mp3(data: bytes, path: Path) -> None:
 
 def table(results: dict[str, dict], persian: bool) -> str:
     side = 0 if persian else 1
-    head = "| نمونه | چه چیزی را نشان می‌دهد | متن فرستاده‌شده به مدل | تطابق |" if persian else "| Sample | What it shows | Text sent to the model | Match |"
+    head = "| نمونه | چه چیزی را نشان می‌دهد | متن فرستاده‌شده به مدل | تطابق (ماشینی) |" if persian else "| Sample | What it shows | Text sent to the model | Match (automatic) |"
     rows = [
         f"| [▶ {SAMPLES[name].title[side]}]({PAGE}#{name}) | {SAMPLES[name].shows[side]} | {r['text']} | "
         f"{'–' if r['match'] is None else format(r['match'], '.0%')} |"
