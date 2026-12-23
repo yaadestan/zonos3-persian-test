@@ -4,16 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>هم‌آوا | HamAva</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230e6b5c'/><path d='M8 13v6M13 9v14M18 6v20M23 12v8' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23281f73'/><path d='M8 16v5M13 13v11M18 11v15M23 15v7' stroke='white' stroke-width='3' stroke-linecap='round'/><path d='M12 8l9-3' stroke='%23ffb627' stroke-width='3' stroke-linecap='round'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1 data-t="title"></h1>
-  <p id="status" role="status"></p>
-  <button id="language" class="quiet"></button>
-</header>
-<nav id="tabs" role="tablist"></nav>
+<aside class="rail">
+  <h1><svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 17v5M12 14v11M18 12v15M24 16v7" stroke="currentColor"/><path class="mark" d="M10 8l11-4"/></svg><span></span></h1>
+  <nav id="tabs" role="tablist"></nav>
+  <div class="foot"><p id="status" role="status"></p><button id="language" class="quiet"></button></div>
+</aside>
 <main id="main"></main>
 <script type="module" src="app.js"></script>
 </body>

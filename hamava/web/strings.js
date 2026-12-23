@@ -5,13 +5,26 @@ export const STRINGS = {
   transcribe: ["گفتار به متن", "Transcribe"], translate: ["ترجمه", "Translate"], chat: ["پرسش از صدا", "Ask"],
   sound: ["ساخت صدا", "Sounds"], lexicon: ["تلفظ‌ها", "Pronunciations"], settings: ["تنظیمات", "Settings"],
 
+  heroTitle: ["یک نوشته، دو صدا", "One spelling, two sounds"],
+  heroText: ["خط فارسی بیشتر مصوت‌ها را نشان نمی‌دهد. هم‌آوا اعراب لازم را روی کلمه‌ها می‌گذارد تا مدل درست بخواند.", "Persian script hides most vowels. HamAva puts the needed marks on the words, so that the model reads them right."],
+  voiceTitle: ["گوینده", "Speaker"], takeTitle: ["اجرا", "Performance"], whereTitle: ["محل اجرای مدل", "Where the model runs"],
+  play: ["پخش", "Play"], pause: ["مکث", "Pause"], seek: ["جای پخش", "Position"], download: ["دریافت فایل", "Download"],
+
   text: ["متن", "Text"], examples: ["نمونه‌ها", "Examples"], tags: ["افزودن حالت و صدا به متن", "Add a tag to the text"],
   level: ["آماده‌سازی متن فارسی", "Persian text preparation"],
   off: ["بدون تغییر", "As typed"], normalize: ["فقط اعداد و نویسه‌ها", "Numbers and characters"],
   ezafe: ["+ کسرهٔ اضافه", "+ ezafe"], smart: ["+ اعراب کلمات چندخوانشی", "+ vowels of ambiguous words"],
   full: ["اعراب کامل", "All short vowels"],
   levelHint: ["روی متن انگلیسی اثری ندارد. اعرابی که خودتان بگذارید حفظ می‌شود.", "English is not touched. Vowel marks you type are kept."],
-  preview: ["پیش‌نمایش متن نهایی", "Preview the final text"], useIt: ["ویرایش همین متن", "Edit this text"],
+  preview: ["بررسی و اصلاح تلفظ‌ها", "Check and fix pronunciations"],
+  fixHint: ["روی هر کلمه‌ای که غلط خوانده می‌شود بزنید.", "Press any word that is read wrong."],
+  fixWord: ["تلفظ این کلمه", "How to say this word"], fixChoices: ["خوانش‌ها", "Readings"], fixWrite: ["یا خودتان بنویسید", "Or write it yourself"],
+  fixEzafe: ["کسرهٔ اضافه دارد", "Followed by an ezafe"], fixHere: ["اعمال در این متن", "Apply to this text"],
+  fixAlways: ["همیشه این‌طور بخوان", "Always read it this way"], fixed: ["در متن اعمال شد.", "Applied to the text."],
+  fixedAlways: ["در متن و در برگهٔ «تلفظ‌ها» ذخیره شد.", "Saved in the text and in the Pronunciations tab."], close: ["بستن", "Close"],
+  marks: ["علامت‌ها", "Marks"],
+  moreTags: ["احساس‌ها و برچسب‌های بیشتر", "More emotions and tags"],
+  tagsHint: ["مدل فقط به این‌ها محدود نیست: هر حالت یا صحنه‌ای را به انگلیسی داخل [ ] بنویسید. نتیجهٔ برچسب‌ها در فارسی یکسان نیست؛ با گوش بسنجید. [pause:x] به گزینهٔ «مکث‌های زمان‌دار» نیاز دارد که با زدن آن روشن می‌شود.", "The model is not limited to these: write any direction or scene in English inside [ ]. Tags do not all work equally well in Persian, so judge by ear. [pause:x] needs the timed pauses option, which turns on when you press it."], useIt: ["ویرایش همین متن", "Edit this text"],
   description: ["توصیف صدا یا لحن (اختیاری، انگلیسی بهتر است)", "Voice or delivery description (optional)"],
   descriptionHint: ["A calm, low-pitched male narrator in a recording studio", "A calm, low-pitched male narrator in a recording studio"],
   voice: ["صدای مرجع برای تقلید (اختیاری)", "Reference voice to clone (optional)"],
@@ -69,7 +82,14 @@ export const STRINGS = {
   backend: ["مدل کجا اجرا شود؟", "Where should the model run?"],
   space: ["Space رسمی Zyphra در Hugging Face (رایگان، با سهمیه)", "Zyphra's public Hugging Face Space (free, with a quota)"],
   server: ["سرور اختصاصی zonos3-serve", "Your own zonos3-serve server"],
-  hfToken: ["توکن Hugging Face", "Hugging Face token"], hfHint: ["با دسترسی Read از huggingface.co/settings/tokens بسازید. بدون آن سهمیهٔ Space بسیار کم است.", "Create one with Read access at huggingface.co/settings/tokens. Without it the Space's quota is very small."],
+  hfToken: ["توکن Hugging Face", "Hugging Face token"], hfHint: ["فقط روی همین کامپیوتر ذخیره می‌شود. دسترسی Read کافی است. با آن سهمیهٔ Space بیشتر می‌شود و مدل با حساب شما دانلود می‌شود.", "Kept only on this computer. Read access is enough. It gives you a larger quota on the Space, and the model is downloaded with your account."],
+  tokenField: ["توکن را اینجا بچسبانید", "Paste the token here"], tokenSave: ["بررسی و ذخیره", "Check and save"], tokenMake: ["ساخت توکن رایگان", "Create a free token"],
+  tokenForget: ["حذف توکن", "Remove the token"], tokenAdd: ["افزودن توکن Hugging Face", "Add a Hugging Face token"],
+  tokenSet: ["توکن ذخیره شده است. برای تغییر، توکن تازه را وارد کنید.", "A token is saved. Enter a new one to change it."], tokenEmpty: ["اول توکن را وارد کنید", "Enter the token first"],
+  tokenRefused: ["Hugging Face این توکن را نپذیرفت و ذخیره نشد. توکن را کامل کپی کنید یا یکی تازه بسازید.", "Hugging Face refused this token, so it was not saved. Copy all of it, or create a new one."],
+  token_valid: ["توکن درست است و ذخیره شد. حساب:", "The token works and is saved. Account:"], token_removed: ["توکن حذف شد", "The token was removed"],
+  token_unchecked: ["توکن ذخیره شد، اما اتصال به Hugging Face برای بررسی آن ممکن نشد.", "The token is saved, but Hugging Face could not be reached to check it."],
+  tokenElsewhere: ["توکن ذخیره‌شده حذف شد، اما HF_TOKEN در فایل .env یا متغیرهای سیستم هنوز استفاده می‌شود.", "The saved token was removed, but HF_TOKEN in .env or the environment is still in use."],
   serverUrl: ["نشانی سرور", "Server address"], serverKey: ["کلید سرور (اختیاری)", "Server key (optional)"],
   kept: ["ذخیره شده است؛ برای تغییر، مقدار تازه بنویسید", "Saved; type a new value to change it"],
   needToken: ["توکن Hugging Face تنظیم نشده است", "no Hugging Face token set"], recent: ["آخرین خروجی‌ها", "Recent outputs"],
@@ -80,6 +100,17 @@ export const STRINGS = {
 // [text, voice description, advanced settings, name on the button]
 const STORY = "[warm] بیا عزیزم، بیا بشین پیش خودم. [pause:0.5] یه چیزی برات تعریف کنم، مالِ وقتیه که خودم هم‌سن تو بودم. [pause:0.7] یه شب زمستون بود، برف تا زانو نشسته بود. [pause:0.4] همهْ خواب بودن، که یهو... [gasps] یکی محکم زد به در! [pause:0.6] [quietly, worried] مادرم یواش گفت: این وقت شب، کی می‌تونه باشه؟ [pause:0.6] [surprised] در رو که باز کردیم، دیدیم یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [laughs warmly] الهی بمیرم! آوردیمش کنار بخاری، یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [tender] از اون شب به بعد، دیگه مالِ خودمون بود.";
 const GRANDMOTHER = "A seventy-eight-year-old Iranian woman speaking casual, modern, everyday Tehrani Persian. Low-pitched, husky, slightly hoarse voice that has clearly aged. Unhurried and intimate, as if chatting with family in her living room.";
+
+// [group, [tag, what it does in Persian]...]. ZONOS3 takes any English direction in brackets; these are starting points.
+export const TAG_GROUPS = [
+  [["خنده", "Laughter"], ["laughs", "می‌خندد"], ["chuckles", "خندهٔ آرام"], ["giggles", "ریزخنده"], ["laughs warmly", "خندهٔ گرم"], ["snickers", "پوزخند"], ["cackles", "قهقهه"]],
+  [["نفس و صدا", "Breath and voice"], ["breath", "نفس"], ["sighs", "آه"], ["gasps", "نفسِ یکه‌خوردن"], ["exhales", "بازدم"], ["panting", "نفس‌نفس"], ["yawns", "خمیازه"], ["coughs", "سرفه"], ["sneezes", "عطسه"], ["sniffs", "بالا کشیدن بینی"], ["clears throat", "صاف‌کردن گلو"], ["hums", "زمزمهٔ آهنگ"], ["groans", "ناله"], ["hiccups", "سکسکه"]],
+  [["گریه و فریاد", "Crying and shouting"], ["sobs", "هق‌هق"], ["crying", "گریه"], ["whimpers", "نالهٔ گریه"], ["voice breaking", "بغض"], ["screams", "جیغ"], ["shouting", "فریاد"], ["growls", "غرش"]],
+  [["احساس", "Emotion"], ["happy", "شاد"], ["excited", "هیجان‌زده"], ["sad, almost crying", "غمگین، نزدیک گریه"], ["angry", "عصبانی"], ["scared", "ترسیده"], ["surprised", "متعجب"], ["tender, loving", "مهربان و عاشقانه"], ["worried", "نگران"], ["sarcastic", "کنایه‌آمیز"], ["proud", "مغرور"], ["nostalgic", "دلتنگ گذشته"], ["bored", "بی‌حوصله"]],
+  [["شیوهٔ گفتن", "Delivery"], ["whispering", "نجوا"], ["softly", "آرام"], ["calm neutral tone", "لحن خنثی و آرام"], ["slowly", "آهسته"], ["speaking quickly", "تند"], ["mysterious", "رازآلود"], ["like a news anchor", "مثل گویندهٔ خبر"], ["like a sports commentator", "مثل گزارشگر ورزشی"], ["old, trembling voice", "صدای لرزان پیر"]],
+  [["محیط", "Scene"], ["applause", "تشویق"], ["music", "موسیقی"], ["rain in the background", "صدای باران"], ["dog barking in the background", "پارس سگ"], ["knocking on a door", "در زدن"], ["crowd noise", "همهمه"]],
+  [["مکث", "Pauses"], ["pause:0.5", "نیم ثانیه"], ["pause:1", "یک ثانیه"], ["pause:2", "دو ثانیه"], ["short pause", "مکث کوتاه"], ["hesitation", "تردید"]],
+];
 
 export const EXAMPLES = [
   ["سلام! به هم‌آوا خوش آمدید. امروز هوا خیلی خوب است.", ""],

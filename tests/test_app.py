@@ -96,6 +96,30 @@ def test_secrets_and_other_sites(client):
     assert client.get("/outputs/..%2Fsettings").status_code == 404
 
 
+def test_token_is_checked_before_it_is_saved(client, monkeypatch):
+    def handler(request):
+        good = request.headers["authorization"] == "Bearer hf_good"
+        return httpx.Response(200, json={"name": "ali"}) if good else httpx.Response(401, json={"error": "Invalid"})
+
+    seen = serve(monkeypatch, handler)
+    assert client.post("/api/token", json={"token": "hf_bad"}).json() == {"check": "refused"}
+    assert client.post("/api/token", json={"token": "توکن"}).json() == {"check": "refused"} and len(seen) == 1
+    assert not client.get("/api/state").json()["has_hf_token"]
+    answer = client.post("/api/token", json={"token": " hf_good "})
+    assert answer.json()["account"] == "ali" and answer.json()["state"]["has_hf_token"] and "hf_good" not in answer.text
+    assert str(seen[-1].url) == studio.WHOAMI and config.settings()["hf_token"] == "hf_good"
+    assert not client.post("/api/token", json={"token": ""}).json()["state"]["has_hf_token"]
+
+
+def test_token_is_kept_without_a_connection(client, monkeypatch):
+    def handler(request):
+        raise httpx.ConnectError("offline")
+
+    serve(monkeypatch, handler)
+    assert client.post("/api/token", json={"token": "hf_x"}).json()["check"] == "unchecked"
+    assert config.settings()["hf_token"] == "hf_x"
+
+
 def test_token_goes_only_to_the_space():
     assert backends.Space("hf_x", "https://example.com").headers == {}
 

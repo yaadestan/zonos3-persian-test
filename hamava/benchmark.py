@@ -47,6 +47,9 @@ async def run(backend) -> dict:
     }
 
 
+HOME_REPO = "yaadestan/zonos3-persian-test"
+
+
 def repository() -> str:
     """``owner/name`` on GitHub, from the settings or the clone's origin; "" if there is none."""
     if name := config.settings()["repo"]:
@@ -56,7 +59,9 @@ def repository() -> str:
             ["git", "-C", str(config.ROOT), "remote", "get-url", "origin"], capture_output=True, text=True, timeout=10
         ).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
-        return ""
+        origin = ""
+    if not origin and not (config.ROOT / ".git").exists():
+        return HOME_REPO  # downloaded as a ZIP file
     match = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin)
     return match[1] if match else ""
 

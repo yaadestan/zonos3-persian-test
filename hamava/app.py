@@ -23,11 +23,12 @@ from pydantic import BaseModel, Field
 
 from . import __version__, backends, benchmark, config, download, hardware
 from .download import G2P_PATH
-from .fa import prepare, similarity
+from .fa import prepare, similarity, split_words
 from .fa.g2p import G2P
 from .loudness import level_wav
 
 WEB = Path(__file__).parent / "web"
+WHOAMI = "https://huggingface.co/api/whoami-v2"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 Level = Literal["off", "normalize", "ezafe", "smart", "full"]
 
@@ -184,6 +185,10 @@ class SettingsIn(BaseModel):
     hf_token: str | None = None
 
 
+class TokenIn(BaseModel):
+    token: str = Field(max_length=300)  # empty: forget the saved one
+
+
 # ---------------------------------------------------------------------------------------------------------- helpers
 @lru_cache(maxsize=1)
 def _g2p() -> G2P:
@@ -254,6 +259,26 @@ async def save_settings(body: SettingsIn, request: Request):
     return await state(request)
 
 
+@app.post("/api/token")
+async def save_token(body: TokenIn, request: Request):
+    """Save the Hugging Face token after asking Hugging Face whether it is valid."""
+    token, check, account = body.token.strip(), "removed", ""
+    if token:
+        if not (token.isascii() and token.isprintable()) or " " in token:
+            return {"check": "refused"}
+        try:
+            answer = await request.app.state.client.get(WHOAMI, headers={"Authorization": f"Bearer {token}"}, timeout=15)
+        except httpx.HTTPError:
+            check = "unchecked"
+        else:
+            if answer.status_code in (401, 403):
+                return {"check": "refused"}
+            check = "valid" if answer.status_code == 200 else "unchecked"
+            account = answer.json().get("name", "") if check == "valid" else ""
+    config.write_json(config.SETTINGS, config.read_json(config.SETTINGS) | {"hf_token": token})
+    return {"check": check, "account": account, "state": await state(request)}
+
+
 @app.post("/api/benchmark")
 async def run_benchmark(request: Request):
     report = await benchmark.run(_backend(request))
@@ -277,6 +302,12 @@ async def put_lexicon(body: dict[str, str]):
 @app.post("/api/prepare")
 async def prepare_text(body: PrepareIn):
     return {"text": await run_in_threadpool(_prepare, body.text, body.level)}
+
+
+@app.post("/api/words")
+async def words(body: PrepareIn):
+    spoken = await run_in_threadpool(_prepare, body.text, body.level)
+    return {"text": spoken, "pieces": await run_in_threadpool(split_words, spoken)}
 
 
 @app.post("/api/speech")

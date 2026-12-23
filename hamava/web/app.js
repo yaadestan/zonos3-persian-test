@@ -1,4 +1,6 @@
-import { EXAMPLES, LANGUAGES, QUESTIONS, RICH, STRINGS, TAGS } from "./strings.js";
+import { EXAMPLES, LANGUAGES, QUESTIONS, RICH, STRINGS, TAG_GROUPS, TAGS } from "./strings.js";
+import { drawing, icon, vowel } from "./icons.js";
+import { soundPlayer } from "./player.js";
 
 let english = localStorage.getItem("language") === "en";
 let state = {}, voices = [];
@@ -45,17 +47,52 @@ const number = (min, max, step, placeholder) => el("input", { type: "number", mi
 const check = (key) => { const box = el("input", { type: "checkbox" }); return [box, el("label", { className: "check" }, box, t(key))]; };
 const levelSelect = () => select(["off", "normalize", "ezafe", "smart", "full"].map((l) => [l, t(l)]), "smart");
 const lead = (key) => el("p", { className: "lead" }, t(key));
-const player = (answer) => [el("audio", { controls: true, src: answer.url }), el("small", { dir: "auto" }, `${t("savedAs")}${answer.file}`)];
+const listen = (url, eager) => soundPlayer(url, { play: t("play"), pause: t("pause"), seek: t("seek"), download: t("download") }, eager);
+const player = (answer) => [listen(answer.url), el("small", { dir: "auto" }, `${t("savedAs")}${answer.file}`)];
+const bars = () => el("span", { className: "bars", ariaHidden: "true" }, ...Array.from({ length: 6 }, () => el("i")));
+const sheet = (key, sign, ...children) => el("div", { className: "sheet" }, el("h3", {}, icon(sign, 22), t(key)), ...children);
+
+// The same letters with two vowels: [letters, mark, where it stands, reading, meaning, drawing].
+const READINGS = [
+  [["گل", "o", "گُل", ["گل باغچه", "flower"], "flower"], ["گل", "e", "گِل", ["خاک خیس", "mud"], "mud"]],
+  [["مهر", "e", "مِهر", ["خورشید", "sun"], "sun"], ["مهر", "o", "مُهر", ["نقش روی کاغذ", "stamp"], "stamp"]],
+  [["پر", "a", "پَر", ["پرِ پرنده", "feather"], "feather"], ["پر", "o", "پُر", ["لبریز", "full"], "full"]],
+];
+const PLACES = {  // of the mark over or under the first letter, in em from the word's right edge and top
+  "گُل": [0.2, 0.02], "گِل": [0.18, 1.06], "مِهر": [0.1, 1.02], "مُهر": [0.06, 0.28], "پَر": [0.04, 0.36], "پُر": [0.02, 0.36],
+};
+function hero() {
+  const glyph = el("div", { className: "glyph", dir: "rtl", ariaHidden: "true" }), art = el("div", { role: "img" });
+  const all = READINGS.flat(), buttons = [];
+  const show = (one) => {
+    const [letters, mark, reading, meaning, picture] = one, sign = vowel(mark), word = el("span", {}, letters);
+    [sign.style.right, sign.style.top] = PLACES[reading].map((v) => `${v}em`);
+    word.style.position = "relative";
+    word.append(sign);
+    glyph.replaceChildren(word);
+    art.replaceChildren(drawing(picture));
+    art.ariaLabel = meaning[english ? 1 : 0];
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(all[i] === one)));
+  };
+  const pairs = READINGS.map((pair) => el("div", {}, ...pair.map((one) => {
+    const button = el("button", { type: "button", title: one[3][english ? 1 : 0], onclick: () => { clearTimeout(turn); show(one); } }, one[2]);
+    buttons.push(button);
+    return button;
+  })));
+  show(all[0]);
+  const turn = setTimeout(() => show(all[1]), 2400);  // once, to show what a mark does
+  return el("div", { className: "hero" }, el("div", { className: "say" }, el("h2", {}, t("heroTitle")), el("p", {}, t("heroText")), el("div", { className: "pairs" }, ...pairs)), glyph, art);
+}
 
 // A button that runs `work(output)` with a clock, and shows its error.
 function runner(key, output, work) {
-  const button = el("button", { type: "button" }, t(key));
+  const button = el("button", { type: "button", className: key === "make" ? "big" : "" }, icon(key), t(key));
   button.onclick = async () => {
     const began = Date.now();
-    const clock = el("p", { className: "hint", role: "status" });
+    const text = el("span", { role: "status" }), clock = el("div", { className: "working" }, bars(), text);
     const tick = () => {
       const elapsed = Math.round((Date.now() - began) / 1000);
-      clock.textContent = `${t("working")} ${elapsed} ${t("seconds")}${elapsed > 5 ? ". " + t("coldStart") : ""}`;
+      text.textContent = `${t("working")} ${elapsed} ${t("seconds")}${elapsed > 5 ? ". " + t("coldStart") : ""}`;
     };
     tick();
     const timer = setInterval(tick, 1000);
@@ -99,7 +136,9 @@ function audioSource(samples = false) {
   file.onchange = () => { show(file.files[0] ?? null); if (list) list.value = ""; };
   if (list) list.onchange = () => { file.value = ""; show(null); };
   let recorder = null;
-  const button = el("button", { type: "button", className: "quiet" }, t("record"));
+  const face = (sign) => button.replaceChildren(icon(sign), t(sign));
+  const button = el("button", { type: "button", className: "quiet" });
+  face("record");
   button.onclick = async () => {
     if (recorder) { recorder.stop(); return; }
     let stream;
@@ -113,10 +152,12 @@ function audioSource(samples = false) {
       recorder = null;
       file.value = "";
       if (list) list.value = "";
-      button.textContent = t("record");
+      face("record");
+      button.classList.remove("recording");
     };
     recorder.start();
-    button.textContent = t("stop");
+    face("stop");
+    button.classList.add("recording");
   };
   return {
     node: el("div", { className: "row" }, el("label", {}, t("file"), file), list && field("sample", list), button, audio),
@@ -125,6 +166,63 @@ function audioSource(samples = false) {
   };
 }
 const required = async (source) => { const data = await source.get(); if (!data) throw new Error(t("noAudio")); return data; };
+
+// The final text as words to press. `use(text)` receives the whole text after each correction.
+function wordEditor({ pieces }, use) {
+  const line = el("p", { className: "spoken words", dir: "auto" }), panel = el("div", { className: "fix", hidden: true });
+  const note = el("small", { role: "status" }, t("fixHint"));
+  const withEzafe = (base, wanted) => !wanted ? base : /ه$/.test(base) ? base + "\u200cی" : base + "\u0650";
+  const draw = () => line.replaceChildren(...pieces.map((piece) => piece.bare === undefined ? piece.text : word(piece)));
+  function word(piece) {
+    const button = el("button", { type: "button", className: piece.changed ? "word changed" : "word", onclick: () => open(piece) }, piece.text);
+    button.dataset.bare = piece.text.replace(/[\u064b-\u0652]/g, "");
+    return button;
+  }
+
+  function open(piece) {
+    const input = el("input", { dir: "rtl", value: piece.base }), [ezafe, ezafeLabel] = check("fixEzafe");
+    ezafe.checked = piece.ezafe;
+    const change = (one, base) => Object.assign(one, { base, text: withEzafe(base, one.ezafe), changed: true });
+    const finish = (message) => {
+      draw();
+      use(pieces.map((p) => p.text).join(""));
+      panel.hidden = true;
+      note.textContent = t(message);
+    };
+    const mark = (sign) => el("button", { type: "button", "aria-label": `${t("marks")} ${sign}`, onclick: () => {
+      input.setRangeText(sign, input.selectionStart, input.selectionEnd, "end");
+      input.focus();
+    } }, "ـ" + sign);
+    const always = el("button", { type: "button", className: "quiet", onclick: async () => {
+      const base = input.value.trim();
+      if (!base) return;
+      try {
+        await api("/api/lexicon", { ...await api("/api/lexicon"), [piece.bare]: base }, "PUT");
+      } catch (error) { note.textContent = error.message; return; }
+      piece.ezafe = ezafe.checked;
+      pieces.filter((p) => p.bare === piece.bare).forEach((p) => change(p, base));
+      drawn.delete("lexicon");
+      finish("fixedAlways");
+    } }, t("fixAlways"));
+    panel.replaceChildren(
+      el("strong", {}, `${t("fixWord")}: ${piece.bare}`),
+      piece.choices.length ? el("div", { className: "chips", "aria-label": t("fixChoices") }, ...piece.choices.map((choice) =>
+        el("button", { type: "button", className: "reading", onclick: () => { input.value = choice; } }, choice))) : "",
+      field("fixWrite", input),
+      el("div", { className: "chips marks", "aria-label": t("marks") }, ...["\u064e", "\u0650", "\u064f", "\u0651", "\u0652"].map(mark)),
+      ezafeLabel,
+      el("div", { className: "row" }, el("button", { type: "button", onclick: () => {
+        if (!input.value.trim()) return;
+        piece.ezafe = ezafe.checked;
+        change(piece, input.value.trim());
+        finish("fixed");
+      } }, t("fixHere")), always, el("button", { type: "button", className: "quiet", onclick: () => { panel.hidden = true; } }, t("close"))));
+    panel.hidden = false;
+    input.focus();
+  }
+  draw();
+  return [line, note, panel];
+}
 
 function advanced() {
   const inputs = {
@@ -136,6 +234,7 @@ function advanced() {
   return {
     node: el("details", {}, el("summary", {}, t("advanced")), el("div", {},
       el("div", { className: "row" }, ...Object.entries(inputs).map(([key, input]) => field(key, input))), pausesLabel)),
+    pausesOn: () => { pauses.checked = true; },
     set: (values = {}) => {
       pauses.checked = Boolean(values.pauses);
       for (const [key, input] of Object.entries(inputs)) input.value = values[key] ?? "";
@@ -184,27 +283,35 @@ const TABS = {
     const takes = select([1, 2, 3, 4, 5].map((n) => [n, n]), 1);
     const preview = resultBox(), output = resultBox();
     const need = () => { if (!text.value.trim()) throw new Error(t("noText")); };
+    const addTag = (tag) => { insert(text, tag); if (tag.startsWith("[pause:")) more.pausesOn(); };
+    // A corrected text is final: "normalize" adds no ezafe or vowels to it again.
+    const correct = (final) => { text.value = final; level.value = "normalize"; };
     return [
-      el("div", { className: "chips", "aria-label": t("examples") }, ...EXAMPLES.map(([sample, voice, settings, name]) =>
-        el("button", { type: "button", dir: "auto", onclick: () => { text.value = sample; description.value = voice; more.set(settings); } }, name ?? sample.slice(0, 32) + "…"))),
-      field("text", text),
+      hero(),
+      el("div", { className: "chips examples", "aria-label": t("examples") }, ...EXAMPLES.map(([sample, voice, settings, name]) =>
+        el("button", { type: "button", dir: "auto", onclick: () => { text.value = sample; level.value = "smart"; description.value = voice; more.set(settings); preview.hidden = true; } }, name ?? sample.slice(0, 32) + "…"))),
+      sheet("text", "transcribe", text,
       el("div", { className: "chips", dir: "ltr", "aria-label": t("tags") }, ...TAGS.map((tag) =>
-        el("button", { type: "button", onclick: () => insert(text, tag) }, tag))),
+        el("button", { type: "button", onclick: () => addTag(tag) }, tag))),
+      el("details", {}, el("summary", {}, t("moreTags")), el("div", {}, el("small", {}, t("tagsHint")),
+        ...TAG_GROUPS.map(([title, ...tags]) => el("div", {}, el("strong", {}, title[english ? 1 : 0]),
+          el("div", { className: "chips" }, ...tags.map(([tag, meaning]) =>
+            el("button", { type: "button", onclick: () => addTag(`[${tag}]`) }, english ? "" : `${meaning} `, el("bdi", {}, `[${tag}]`)))))))),
       el("div", { className: "row" }, field("level", level, t("levelHint"))),
       el("div", {}, (() => {
         const button = runner("preview", preview, async () => {
           need();
-          const { text: ready } = await api("/api/prepare", { text: text.value, level: level.value });
-          return [el("p", { className: "spoken", dir: "auto" }, ready),
-            el("div", {}, el("button", { type: "button", className: "quiet", onclick: () => { text.value = ready; level.value = "off"; preview.hidden = true; text.focus(); } }, t("useIt")))];
+          const ready = await api("/api/words", { text: text.value, level: level.value });
+          return [...wordEditor(ready, correct),
+            el("div", {}, el("button", { type: "button", className: "quiet", onclick: () => { correct(ready.pieces.map((p) => p.text).join("")); preview.hidden = true; text.focus(); } }, t("useIt")))];
         });
         button.className = "quiet";
         return button;
       })()),
-      preview,
-      field("description", description),
-      el("fieldset", {}, el("legend", {}, t("voice")), el("small", {}, t("voiceHint")), source.node, field("transcriptOf", transcript)),
-      field("takes", takes, t("takesHint")), more.node,
+      preview),
+      sheet("voiceTitle", "record", field("description", description),
+        el("small", {}, t("voiceHint")), source.node, field("transcriptOf", transcript)),
+      sheet("takeTitle", "settings", field("takes", takes, t("takesHint")), more.node),
       el("div", {}, runner("make", output, async (box) => {
         need();
         const data = await source.get(), options = more.get(), count = Number(takes.value), made = [], written = text.value;
@@ -213,10 +320,11 @@ const TABS = {
           take.heard ? el("p", { dir: "auto" }, el("strong", {}, `${Math.round(take.heard.similarity * 100)}% `), take.heard.text) : null,
           el("small", { dir: "ltr" }, `seed ${take.seed}`),
           el("div", {}, el("button", { type: "button", className: "quiet", onclick: async (event) => {
+            const pressed = event.currentTarget;
             source.set(await (await fetch(take.url)).blob());
             transcript.value = take.text.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
-            event.target.textContent = t("kept2");
-          } }, t("keepVoice"))));
+            pressed.replaceChildren(icon("keepVoice"), t("kept2"));
+          } }, icon("keepVoice"), t("keepVoice"))));
         for (let i = 0; i < count; i++) {
           let take;
           try {
@@ -236,7 +344,8 @@ const TABS = {
         }
         made.sort((a, b) => (b.heard?.similarity ?? 0) - (a.heard?.similarity ?? 0));
         const problem = box.querySelector(":scope > .error");
-        return [...made.map(card), problem, el("small", {}, t("sent")), el("p", { className: "spoken", dir: "auto" }, made[0].text)].filter(Boolean);
+        const sent = await api("/api/words", { text: made[0].text, level: "off" });
+        return [...made.map(card), problem, el("small", {}, t("sent")), ...wordEditor(sent, correct)].filter(Boolean);
       })),
       output,
     ];
@@ -261,9 +370,9 @@ const TABS = {
     return [
       lead("dialogueLead"),
       ...cast.map((c) => el("fieldset", {}, el("legend", {}, `${t("speaker")} ${c.k}`), field("description", c.description), c.source.node)),
-      el("h2", {}, t("turns")), turns,
+      el("h3", {}, t("turns")), turns,
       el("div", {}, el("button", { type: "button", className: "quiet", onclick: () => add(1 + turns.children.length % 2, "") }, t("addTurn"))),
-      field("level", level), more.node,
+      sheet("takeTitle", "settings", field("level", level), more.node),
       el("div", {}, runner("make", output, async () => {
         const lines = [...turns.children].map((r) => [r.children[0].value, r.children[1].value.trim()]).filter(([, line]) => line);
         if (!lines.length) throw new Error(t("noText"));
@@ -284,7 +393,7 @@ const TABS = {
     const text = area(EXAMPLES[2][0]), source = audioSource(true), output = resultBox();
     const levels = ["off", "ezafe", "smart", "full"].map((l) => { const [box, label] = check(l); box.checked = l !== "smart"; return { l, box, label }; });
     return [
-      lead("labLead"), field("text", text),
+      lead("labLead"), sheet("text", "transcribe", text),
       el("fieldset", {}, el("legend", {}, t("level")), el("div", { className: "row" }, ...levels.map((x) => x.label))),
       el("fieldset", {}, el("legend", {}, t("voice")), source.node),
       el("div", {}, runner("compare", output, async (box) => {
@@ -294,7 +403,7 @@ const TABS = {
         for (const { l } of levels.filter((x) => x.box.checked)) {
           const speech = await api("/api/speech", { text: text.value, level: l, seed: 7, clips: data ? [{ data }] : [] });
           const cell = el("td", {}, "…");
-          body.append(el("tr", {}, el("td", {}, t(l)), el("td", {}, el("audio", { controls: true, src: speech.url }), el("p", { dir: "auto" }, speech.text)), cell));
+          body.append(el("tr", {}, el("td", {}, t(l)), el("td", {}, listen(speech.url), el("p", { dir: "auto" }, speech.text)), cell));
           const audio = await toBase64(await (await fetch(speech.url)).blob());
           const heard = await api("/api/transcribe", { audio, expected: text.value });
           cell.replaceChildren(el("strong", {}, `${Math.round(heard.similarity * 100)}%`), el("p", { dir: "auto" }, heard.text));
@@ -307,7 +416,7 @@ const TABS = {
   transcribe() {
     const source = audioSource(), style = select(["plain", "speakers", "withPauses", "rich"].map((s) => [s, t(s)])), custom = el("input", { dir: "auto" }), output = resultBox();
     return [
-      el("fieldset", {}, el("legend", {}, t("audio")), source.node), field("style", style), field("instructions", custom),
+      el("fieldset", {}, el("legend", {}, t("audio")), source.node, field("style", style), field("instructions", custom)),
       el("div", {}, runner("doTranscribe", output, async () => {
         const answer = await api("/api/transcribe", {
           audio: await required(source), speaker_labels: style.value === "speakers", pauses: style.value === "withPauses",
@@ -323,7 +432,7 @@ const TABS = {
     const source = audioSource(), language = el("input", { value: english ? "English" : "Persian", dir: "ltr" }), output = resultBox();
     language.setAttribute("list", "languages");
     return [
-      el("fieldset", {}, el("legend", {}, t("audio")), source.node), field("target", language),
+      el("fieldset", {}, el("legend", {}, t("audio")), source.node, field("target", language)),
       el("datalist", { id: "languages" }, ...LANGUAGES.map((l) => el("option", { value: l }))),
       el("div", {}, runner("doTranslate", output, async () => {
         const { text } = await api("/api/translate", { audio: await required(source), language: language.value });
@@ -340,7 +449,7 @@ const TABS = {
     return [
       lead("chatLead"), log, el("fieldset", {}, el("legend", {}, t("audio")), source.node),
       el("div", { className: "chips" }, ...QUESTIONS.map((q) => el("button", { type: "button", onclick: () => { question.value = q[english ? 1 : 0]; } }, q[english ? 1 : 0]))),
-      field("question", question),
+      sheet("question", "chat", question),
       el("div", { className: "row" }, runner("ask", output, async () => {
         const asked = question.value.trim(), data = messages.length ? null : await source.get();
         if (!asked && !data) throw new Error(t("noText"));
@@ -364,7 +473,7 @@ const TABS = {
     const source = audioSource(), output = resultBox(), more = resultBox();
     prompt.style.minHeight = "80px";
     return [
-      lead("soundLead"), field("text", prompt), field("duration", seconds),
+      lead("soundLead"), sheet("text", "transcribe", prompt, field("duration", seconds)),
       el("div", {}, runner("make", output, async () => player(await api("/api/sound", { prompt: prompt.value, seconds: Number(seconds.value) })))), output,
       el("fieldset", {}, el("legend", {}, t("keepGoing")), source.node,
         el("div", {}, runner("keepGoing", more, async () => player(await api("/api/continue", { audio: await required(source), seconds: Number(seconds.value) })))), more),
@@ -373,9 +482,10 @@ const TABS = {
 
   lexicon() {
     const text = area(), output = resultBox();
+    text.ariaLabel = t("lexicon");
     text.placeholder = "هوش‌واره = هوشواره\nZyphra = زایفرا";
     api("/api/lexicon").then((words) => { text.value = Object.entries(words).map((w) => w.join(" = ")).join("\n"); });
-    return [lead("lexiconLead"), field("lexicon", text), el("div", {}, runner("save", output, async () => {
+    return [lead("lexiconLead"), sheet("lexicon", "lexicon", text), el("div", {}, runner("save", output, async () => {
       const words = Object.fromEntries(text.value.split("\n").map((line) => line.split("=")).filter((p) => p.length === 2).map((p) => p.map((s) => s.trim())));
       await api("/api/lexicon", words, "PUT");
       return [el("p", {}, t("saved"))];
@@ -387,34 +497,66 @@ const TABS = {
     const [auto, autoLabel] = check("autoDownload"), bench = resultBox();
     auto.checked = state.auto_download === "on";
     const secret = (saved) => el("input", { type: "password", autocomplete: "off", dir: "ltr", placeholder: saved ? t("kept") : "" });
-    const token = secret(state.has_hf_token), key = secret(state.has_server_key), url = el("input", { value: state.server_url, dir: "ltr" });
+    const key = secret(state.has_server_key), url = el("input", { value: state.server_url, dir: "ltr" });
     const output = resultBox(), recent = el("section");
-    api("/api/outputs").then(({ files }) => recent.append(...files.slice(0, 10).map((f) => el("div", { className: "result" }, el("small", { dir: "ltr" }, f.file), el("audio", { controls: true, src: f.url, preload: "none" })))));
+    api("/api/outputs").then(({ files }) => recent.append(...files.slice(0, 10).map((f) => el("div", { className: "result" }, el("small", { dir: "ltr" }, f.file), listen(f.url, false)))));
     return [
-      machine(), autoLabel, field("backend", backend), field("hfToken", token, t("hfHint")),
-      field("serverUrl", url), field("serverKey", key),
+      tokenSheet(), machine(), sheet("whereTitle", "settings", field("backend", backend), autoLabel,
+      el("div", { className: "row" }, field("serverUrl", url), field("serverKey", key)),
       el("div", {}, runner("save", output, async () => {
         const body = { backend: backend.value, server_url: url.value, auto_download: auto.checked ? "on" : "off" };
-        if (token.value) body.hf_token = token.value.trim();
         if (key.value) body.server_key = key.value.trim();
         state = await api("/api/settings", body);
-        token.value = key.value = "";
+        key.value = "";
         status();
         drawn.delete("sound");
         return [el("p", {}, t("saved"))];
-      })), output,
+      })), output),
       el("div", {}, runner("benchmark", bench, async () => {
         const { report, repo, url } = await api("/api/benchmark", {});
         const rows = Object.entries(report.results).map(([k, r]) => el("tr", {}, el("td", {}, k), el("td", {}, String(r.rtf)), el("td", {}, `${Math.round(r.match * 100)}%`)));
         const head = el("tr", {}, el("th", {}, ""), el("th", {}, t("rtf")), el("th", {}, t("match")));
-        const share = el("button", { type: "button", onclick: () => window.open(url, "_blank", "noopener") }, t("share"));
+        const share = el("button", { type: "button", onclick: () => window.open(url, "_blank", "noopener") }, icon("share"), t("share"));
         return [el("table", {}, head, ...rows), el("pre", { dir: "ltr" }, JSON.stringify(report, null, 1)),
           url ? el("div", {}, share) : null, el("small", {}, t(url ? "shareHint" : repo ? "shareLocal" : "shareRepo"))].filter(Boolean);
       })), bench,
-      el("h2", {}, t("recent")), el("small", { dir: "ltr" }, state.outputs ?? ""), recent,
+      el("h3", {}, t("recent")), el("small", { dir: "ltr" }, state.outputs ?? ""), recent,
     ];
   },
 };
+
+// The Hugging Face token: checked with Hugging Face, then kept on this computer.
+function tokenSheet() {
+  const input = el("input", { type: "password", autocomplete: "off", dir: "ltr", placeholder: "hf_…" }), output = resultBox();
+  const now = el("p", { className: "token" }), forget = el("button", { type: "button", className: "quiet" }, t("tokenForget"));
+  const show = () => {
+    now.textContent = t(state.has_hf_token ? "tokenSet" : "needToken");
+    now.classList.toggle("set", state.has_hf_token);
+    forget.hidden = !state.has_hf_token;
+  };
+  const send = async (token) => {
+    const answer = await api("/api/token", { token });
+    if (answer.check === "refused") throw new Error(t("tokenRefused"));
+    state = answer.state;
+    input.value = "";
+    show();
+    status();
+    const kept = answer.check === "removed" && state.has_hf_token;  // another one is in .env
+    return [el("p", { dir: "auto" }, kept ? t("tokenElsewhere") : `${t(`token_${answer.check}`)}${answer.account ? ` ${answer.account}` : ""}`)];
+  };
+  const save = runner("tokenSave", output, () => {
+    if (!input.value.trim()) throw new Error(t("tokenEmpty"));
+    return send(input.value.trim());
+  });
+  input.onkeydown = (event) => { if (event.key === "Enter") save.click(); };
+  forget.onclick = async () => {
+    output.hidden = false;
+    try { output.replaceChildren(...await send("")); } catch (error) { output.replaceChildren(el("p", { className: "error", role: "alert" }, error.message)); }
+  };
+  show();
+  return sheet("hfToken", "key", now, field("tokenField", input, t("hfHint")), el("div", { className: "actions" }, save,
+    el("a", { className: "link", href: "https://huggingface.co/settings/tokens/new?tokenType=read", target: "_blank", rel: "noopener" }, t("tokenMake")), forget), output);
+}
 
 // ------------------------------------------------------------------------------------------------------------ page
 const drawn = new Map();  // tab name -> its section, kept so that switching tabs loses nothing
@@ -422,26 +564,28 @@ const main = document.getElementById("main"), tabs = document.getElementById("ta
 
 function open(name) {
   if (!TABS[name]) name = "speak";
-  if (!drawn.has(name) || name === "settings") drawn.set(name, el("section", { role: "tabpanel" }, ...TABS[name]()));
+  if (!drawn.has(name) || name === "settings") drawn.set(name, el("section", { role: "tabpanel" },
+    name === "speak" ? null : el("header", { className: "head" }, icon(name, 28), el("h2", {}, t(name))), ...TABS[name]()));
   main.replaceChildren(drawn.get(name));
   for (const tab of tabs.children) tab.setAttribute("aria-selected", String(tab.dataset.name === name));
   history.replaceState(null, "", `#${name}`);
 }
 
 function status() {
-  document.getElementById("status").textContent =
-    t(state.backend ?? "space") + (state.backend === "space" && !state.has_hf_token ? ` (${t("needToken")})` : "");
+  const missing = state.backend === "space" && !state.has_hf_token;
+  document.getElementById("status").replaceChildren(t(state.backend ?? "space"),
+    ...(missing ? [el("button", { type: "button", onclick: () => open("settings") }, t("tokenAdd"))] : []));
 }
 
 function draw() {
   document.documentElement.lang = english ? "en" : "fa";
   document.documentElement.dir = english ? "ltr" : "rtl";
-  document.querySelector("h1").textContent = t("title");
+  document.querySelector("h1 span").textContent = t("title");
   const toggle = document.getElementById("language");
   toggle.textContent = english ? "فارسی" : "English";
   toggle.onclick = () => { english = !english; localStorage.setItem("language", english ? "en" : "fa"); draw(); };
   tabs.replaceChildren(...Object.keys(TABS).map((name) => {
-    const tab = el("button", { type: "button", role: "tab", onclick: () => open(name) }, t(name));
+    const tab = el("button", { type: "button", role: "tab", onclick: () => open(name) }, icon(name, 22), t(name));
     tab.dataset.name = name;
     return tab;
   }));

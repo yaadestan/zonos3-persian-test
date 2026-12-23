@@ -1,3 +1,5 @@
+![HamAva: one spelling, two sounds](docs/images/banner.png)
+
 # HamAva (هم‌آوا)
 
 A Persian and English studio for [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small), Zyphra's open audio-language model: speech, voice cloning, transcription, translation and questions about audio. For Persian it writes the missing ezafe and short vowels before the text reaches the model.
@@ -20,20 +22,41 @@ Made by ZONOS3-Small, with the level evened out by HamAva. Match compares the te
 
 `python tools/make_samples.py` makes the samples and this table again.
 
+![The speech tab and the pronunciation editor](docs/images/studio.png)
+
 ## Start
 
-You need [Python](https://www.python.org/downloads/) 3.12 or newer.
+You need [Python](https://www.python.org/downloads/) 3.12 or newer. No graphics card is needed.
 
-```bash
-git clone <repository-url>
+**Windows, without a terminal:** download and extract the [ZIP file](https://github.com/yaadestan/zonos3-persian-test/archive/refs/heads/main.zip), then double-click `start.bat`. If Windows shows a warning, choose More info, then Run anyway.
+
+**Windows, with git:**
+
+```bat
+git clone https://github.com/yaadestan/zonos3-persian-test.git
 cd zonos3-persian-test
-.\start.bat      # Windows
-./start.sh       # Linux, macOS
+.\start.bat
 ```
 
-The first run installs a few light packages and the Persian pronunciation model (33 MB), then opens `http://localhost:7860`. Generated audio is kept in `outputs`.
+**Linux and macOS:**
 
-Then enter a [Hugging Face token](https://huggingface.co/settings/tokens) with Read access in the Settings tab. Until the local model is ready, speech is made on Zyphra's public Space, whose quota without a token is very small.
+```bash
+git clone https://github.com/yaadestan/zonos3-persian-test.git
+cd zonos3-persian-test
+./start.sh
+```
+
+The first run installs a few light packages and the Persian pronunciation model (33 MB), which usually takes a few minutes, then opens `http://localhost:7860`. Keep the terminal window open: closing it stops the studio. Run the same file the next time.
+
+The default port is 7860. For another one: `.\start.bat --port 8080` or `./start.sh --port 8080`.
+
+### Your first recording
+
+1. In the Settings tab, paste a free [Hugging Face token](https://huggingface.co/settings/tokens) with Read access and press "Check and save".
+2. In the Text to speech tab, pick an example and make the speech. It usually takes from a few seconds to two minutes.
+3. The files are kept in `outputs`.
+
+Until the local model is ready, speech is made on Zyphra's public Space. **Its free quota is enough for only a few recordings a day**, and far fewer without a token.
 
 ## Where the model runs
 
@@ -51,11 +74,11 @@ ZONOS3-Small has 61 billion parameters and its official engine needs an H100. It
 
 ## Persian
 
-Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. The pronunciation model makes mistakes: preview the text and edit it. Marks you type yourself are never changed.
+Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. Words with one usual reading come from a dictionary built from the open [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) data. Mistakes remain: open "Check and fix pronunciations", press the wrong word and choose the right reading, for this text or for good.
 
 ## Tested hardware
 
-These results were sent by users. RTF is seconds of work per second of speech: lower is better. Match compares the text with what the model hears in its own speech.
+This table fills with the results users send. RTF is seconds of work per second of speech: lower is better. Match compares the text with what the model hears in its own speech.
 
 **Add yours:** in Settings press "Benchmark this hardware", then "Share the result on GitHub". A filled-in issue opens; submitting it adds the result to this table.
 
@@ -75,6 +98,6 @@ python -m pytest
 
 ## License
 
-Apache-2.0. `hamava/local/space` comes from [Zyphra's Space](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) under the same license. ZONOS3-Small is Apache-2.0, persian-g2p-tiny is MIT and the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font is OFL.
+Apache-2.0. `hamava/local/space` comes from [Zyphra's Space](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) under the same license. ZONOS3-Small is Apache-2.0, persian-g2p-tiny is MIT, HomoRich is CC0 and the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar) fonts are OFL.
 
 Clone only voices you have permission to use, and tell listeners that the speech is generated.

@@ -3,7 +3,7 @@ from functools import lru_cache
 import pytest
 
 from hamava.download import G2P_PATH
-from hamava.fa import prepare, similarity
+from hamava.fa import prepare, similarity, split_words
 from hamava.fa.diacritics import align, match_words, vocalize
 from hamava.fa.g2p import G2P
 from hamava.fa.normalize import normalize
@@ -119,3 +119,18 @@ def test_levels():
     assert prepare(text, "ezafe", {}, model()) == "[laughs] کرمِ خاکی در خانه‌ی ما بود."
     assert prepare(text, "smart", {}, model()) == "[laughs] کِرمِ خاکی در خانه‌ی ما بود."
     assert "خاکی دَر" in prepare(text, "full", {}, model())
+
+
+def test_the_users_own_reading_still_gets_its_ezafe():
+    text = prepare("کرم خاکی و کرم خدا", "smart", {"کرم": "کَرَم"}, model())
+    assert text.startswith("کَرَمِ خاکی")
+    assert prepare("خونه‌ی نقلی", "ezafe", {"نقلی": "نُقلی"}, model()).endswith("نُقلی")
+
+
+def test_split_words():
+    text = "[laughs] خانه‌ی کِرمِ خاکی، OK."
+    pieces = split_words(text)
+    assert "".join(p["text"] for p in pieces) == text
+    words = [(p["base"], p["bare"], p["ezafe"]) for p in pieces if "bare" in p]
+    assert words == [("خانه", "خانه", True), ("کِرم", "کرم", True), ("خاکی", "خاکی", False)]
+    assert {"کِرم", "کَرَم"} <= set(split_words("کرم")[0]["choices"])

@@ -7,15 +7,22 @@ missing vowel is what the TTS model is used to, a wrong one is an audible mistak
 from __future__ import annotations
 
 from functools import cache
+from pathlib import Path
+
+from .words import WORDS
 
 ZWNJ = "\u200c"
 FATHA, KASRA, DAMMA, SHADDA, HAMZA = "\u064e", "\u0650", "\u064f", "\u0651", "\u0654"
 TANVIN = "\u064b"
 MARKS = set("\u064b\u064c\u064d\u0652\u0670") | {FATHA, KASRA, DAMMA, SHADDA, HAMZA}
-NO_EZAFE_BEFORE = {"را", "رو", "یه", "که", "و", "است", "بود", "نبود", "شد", "نشد", "هست", "نیست"}
+NO_EZAFE_BEFORE = set(
+    "را رو یه که و است بود نبود شد نشد هست نیست گفت رفت نرفت داشت نداشت زد نزد داد نداد آمد اومد نیومد گرفت نگرفت"
+    " گذاشت افتاد شکفت خواند خوند خوابید بودند بودن شدند کردند کردن".split()
+)
 NO_EZAFE_AFTER = {"بود", "نبود", "است", "هست", "نیست", "شد", "نشد", "گفت", "رفت", "داشت"}
 VOWEL = {"a": FATHA, "e": KASRA, "o": DAMMA}
 CARRIED = "<"
+KNOWN = {"".join(c for c in w if c not in MARKS): w for w in WORDS}
 MAX_COST = 1.5  # a word whose alignment costs more is left alone
 
 _SAME = {
@@ -109,21 +116,44 @@ def add_ezafe(word: str, stem: str, ezafe: str) -> str:
     return word + KASRA
 
 
+@cache
+def readings() -> dict[str, list[str]]:
+    """The phonemes each common word may have, the most usual first (tools/make_words.py)."""
+    path = Path(__file__).with_name("words.txt")
+    lines = path.read_text("utf-8").splitlines() if path.exists() else []
+    return {word: sounds for word, *sounds in map(str.split, lines)}
+
+
+def choices(word: str) -> list[str]:
+    """The ways to read ``word`` (no marks, no ezafe), written with vowels."""
+    found = [KNOWN[word]] if word in KNOWN else []
+    for sound in readings().get(word, []):
+        marks = align(word, sound)
+        if marks is not None:
+            found.append("".join(c + m for c, m in zip(word, marks)))
+    return list(dict.fromkeys(found))
+
+
 def ezafe_fits(word: str, following: str) -> bool:
     """False where Persian grammar rules an ezafe out, whatever the G2P model says."""
     return not (word in NO_EZAFE_AFTER or following in NO_EZAFE_BEFORE or following.startswith(("می" + ZWNJ, "نمی" + ZWNJ)))
 
 
-def vocalize(word: str, phonemes: str, vowels: bool, following: str = "") -> str:
+def vocalize(word: str, phonemes: str | None, vowels: bool, following: str = "", chosen: str = "") -> str:
+    """``chosen`` is the user's own way to write the word: it is used as it is, with an ezafe where one belongs."""
     if word in ("و", "تو") or any(c in MARKS and c != TANVIN for c in word):
         return word  # «و» is o or va, «تو» is to or tu; and the writer's own marks win
-    stem, ezafe = split_ezafe(phonemes, word)
+    stem, ezafe = split_ezafe(phonemes or "", word)
+    if len(sure := readings().get(word, [])) == 1:  # one usual reading: surer than the G2P model's
+        stem = sure[0]
+    if not stem:
+        return chosen or (KNOWN.get(word, word) if vowels else word)
     # کتاب‌های: the final ی is the ezafe's own glide.
     glide = "y" if ezafe == "ye" and word[-1] == "ی" and not stem.endswith("i") else ""
     marks = align(word, stem + glide)
-    if marks is None:
+    if marks is None and word not in KNOWN and not chosen:
         return word
-    out = "".join(c + m for c, m in zip(word, marks)) if vowels else word
+    out = chosen or (KNOWN.get(word) or "".join(c + m for c, m in zip(word, marks)) if vowels else word)
     return add_ezafe(out, stem, ezafe) if ezafe_fits(word, following) else out
 
 
