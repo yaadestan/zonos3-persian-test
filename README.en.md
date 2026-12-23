@@ -35,6 +35,26 @@ Click a name to play it on the [samples page](https://yaadestan.github.io/zonos3
 
 ![The speech tab and the pronunciation editor](docs/images/studio.png)
 
+## Compare the models
+
+<!-- models -->
+
+4 other models also read every sample above except the rain. On the [samples page](https://yaadestan.github.io/zonos3-persian-test/) each sample has the audio of all the models, one under another.
+
+| Model | Where the voice comes from | Emotion tags | Licence of the weights | Match (automatic) |
+|---|---|---|---|---|
+| [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small) | A written description | Free text, in English | Apache-2.0 | 93% |
+| [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | Cloned from the narrator clip | Only laughter, sighs and a few other sounds | CC BY-NC, non-commercial | 94% |
+| [Chatterbox Persian](https://huggingface.co/ramin-mahmoodi/Chatterbox-Persian-Expressive) | Cloned from the narrator clip | None, only a strength setting | MIT, as stated by its author | 84% |
+| [Aava 3B](https://huggingface.co/KEYHAN-A/aava-tts-persian-3b) | Its own single voice | None | Apache-2.0 | – |
+| [Pokka](https://huggingface.co/bgub/pokka) | Cloned from the narrator clip | None | Apache-2.0 | – |
+
+- Except for Aava, the other models all copied one synthetic narrator clip (a grandmother's clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself.
+- ZONOS3 shows the best of several takes, the others their first take (Aava reads long texts a few sentences at a time). Aava only speaks Persian, so it has no English sample. Emotion tags were rewritten in each model's own form, or removed where a model has none.
+- Whisper large-v3 computed the match for all of them, averaged over the samples. It checks words only, not tone or short vowels.
+
+<!-- /models -->
+
 ## Start
 
 You need [Python](https://www.python.org/downloads/) 3.12 or newer. No graphics card is needed.

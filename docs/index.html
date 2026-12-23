@@ -28,7 +28,16 @@ article:target { border-color: var(--main); }
 article h3 { margin: 0; font-size: 1.1rem; }
 article p { margin: 0; color: var(--soft); }
 article .sent { color: var(--ink); overflow-wrap: anywhere; }
-audio { width: 100%; }
+audio { width: 100%; min-width: 0; }
+.models { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; align-items: center; margin: 0; }
+.models dt { font-weight: 600; }
+.models dd { margin: 0; display: grid; }
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+th, td { padding: 9px 0; padding-inline-end: 18px; text-align: start; vertical-align: top; border-top: 1.5px solid var(--line); }
+thead th { border: 0; color: var(--soft); font-weight: 400; }
+main a { color: var(--main); }
+@media (max-width: 560px) { .models { grid-template-columns: minmax(0, 1fr); gap: 2px; } .models dd { margin-bottom: 10px; } }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 3px; }
 header :focus-visible { outline-color: #ffb627; }
 </style>
@@ -43,8 +52,10 @@ header :focus-visible { outline-color: #ffb627; }
 <script type="module">
 const TEXT = {
   title: ["نمونه‌های هم‌آوا", "HamAva samples"],
-  lead: ["این صداها را مدل ZONOS3-Small ساخته است و هیچ‌کدام صدای آدم واقعی نیست.", "All of this was made by ZONOS3-Small. None of these voices is a real person."],
+  lead: ["هر نمونه را اول ZONOS3-Small خوانده است و بعد مدل‌های دیگر، تا خودتان مقایسه کنید. هیچ‌کدام صدای آدم واقعی نیست.", "ZONOS3-Small reads every sample first, then the other models do, so you can compare them. None of these voices is a real person."],
   home: ["پروژه در GitHub", "The project on GitHub"], language: ["English", "فارسی"],
+  models: ["مدل‌ها", "The models"], model: ["مدل", "Model"], voice: ["صدا از کجا می‌آید", "Where the voice comes from"], tags: ["تگ احساس", "Emotion tags"],
+  licence: ["مجوز وزن‌ها", "Licence of the weights"], match: ["تطابق (ماشینی)", "Match (automatic)"],
   play: ["نمایش کامل", "A full play"], feel: ["احساس و اجرا", "Emotion and performance"], persian: ["فارسی محاوره‌ای", "Everyday Persian"],
   marks: ["اعراب و تلفظ", "Vowel marks"], sound: ["صدای محیط", "Sounds"], sent: ["متن فرستاده‌شده", "Text sent"],
 };
@@ -54,15 +65,34 @@ const KADOO = { file: "kadoo", title: ["کدوی قلقله‌زن؛ قصهٔ ش
   shows: ["یک راوی و پنج شخصیت، با موسیقی و صدای صحنه", "A narrator and five characters, with music and scene sounds"] };
 let side = new URLSearchParams(location.search).get("lang") === "en" ? 1 : 0;
 const el = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
-const samples = await (await fetch("samples/samples.json")).json();
+const read = async (file) => (await fetch(`samples/${file}.json`)).json();
+const [samples, compare] = await Promise.all([read("samples"), read("compare")]);
 
-function card(name, sample) {
-  const audio = el("audio", { controls: true, preload: "metadata", src: `samples/${name}.mp3` });
-  audio.setAttribute("aria-label", sample.title[side]);
+function player(src, label, preload) {
+  const audio = el("audio", { controls: true, preload, src });
+  audio.setAttribute("aria-label", label);
   audio.onplay = () => document.querySelectorAll("audio").forEach((other) => { if (other !== audio) other.pause(); });
-  const node = el("article", { id: name }, el("h3", {}, sample.title[side]), el("p", {}, sample.shows[side]), audio);
+  return audio;
+}
+function card(name, sample) {
+  const title = sample.title[side];
+  // ZONOS3 keeps its files at the top; every other model has its own folder.
+  const made = Object.entries(compare.models).filter(([id, model]) => id !== "zonos" && model.samples.includes(name));
+  const row = (label, src, preload) => [el("dt", { dir: "ltr" }, label), el("dd", {}, player(src, `${title}, ${label}`, preload))];
+  const sound = made.length
+    ? el("dl", { className: "models" }, ...row(compare.models.zonos.name, `samples/${name}.mp3`, "metadata"),
+        ...made.flatMap(([id, model]) => row(model.name, `samples/${id}/${name}.mp3`, "none")))
+    : player(`samples/${name}.mp3`, title, "metadata");
+  const node = el("article", { id: name }, el("h3", {}, title), el("p", {}, sample.shows[side]), sound);
   if (sample.text) node.append(el("details", {}, el("summary", {}, TEXT.sent[side]), el("p", { className: "sent", dir: "auto" }, sample.text)));
   return node;
+}
+function models() {
+  const cells = (tag, values) => el("tr", {}, ...values.map((value) => el(tag, {}, value)));
+  const rows = Object.values(compare.models).map((m) => cells("td", [el("a", { href: m.url, dir: "ltr" }, m.name), m.voice[side], m.tags[side], m.licence[side],
+    m.match == null ? "–" : m.match.toLocaleString(side ? "en" : "fa", { style: "percent" })]));
+  return el("section", { id: "models" }, el("h2", {}, TEXT.models[side]), ...compare.notes.map((note) => el("p", {}, note[side])),
+    el("div", { className: "wide" }, el("table", {}, el("thead", {}, cells("th", ["model", "voice", "tags", "licence", "match"].map((k) => TEXT[k][side]))), el("tbody", {}, ...rows))));
 }
 function draw() {
   document.documentElement.lang = side ? "en" : "fa";
@@ -70,7 +100,8 @@ function draw() {
   for (const id of ["title", "lead", "home", "language"]) document.getElementById(id).textContent = TEXT[id][side];
   document.getElementById("main").replaceChildren(
     ...(samples[KADOO.file] ? [el("section", {}, el("h2", {}, TEXT.play[side]), card(KADOO.file, KADOO))] : []),
-    ...Object.entries(GROUPS).map(([group, names]) => el("section", {}, el("h2", {}, TEXT[group][side]), ...names.filter((n) => samples[n]).map((n) => card(n, samples[n])))));
+    ...Object.entries(GROUPS).map(([group, names]) => el("section", {}, el("h2", {}, TEXT[group][side]), ...names.filter((n) => samples[n]).map((n) => card(n, samples[n])))),
+    models());
 }
 document.getElementById("language").onclick = () => { side = 1 - side; draw(); };
 draw();

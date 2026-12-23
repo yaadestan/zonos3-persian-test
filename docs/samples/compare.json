@@ -1,0 +1,177 @@
+{
+ "notes": [
+  [
+   "مدل‌های دیگر، جز Aava، همه از یک کلیپ ساختگیِ راوی تقلید کرده‌اند (در گفتگو، نفر دوم از کلیپ یک مادربزرگ)؛ پس جنس صدا را با ZONOS3 مقایسه نکنید، تلفظ و لحن را مقایسه کنید.",
+   "Except for Aava, the other models all copied one synthetic narrator clip (a grandmother's clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself."
+  ],
+  [
+   "از ZONOS3 بهترینِ چند برداشت آمده است و از بقیه همان برداشت اول (در متن‌های بلند، Aava جمله‌به‌جمله ساخته است). Aava فقط فارسی می‌خواند، پس نمونهٔ انگلیسی ندارد. تگ‌های احساس به زبان هر مدل برگردانده شده‌اند و اگر مدل تگ نداشته، حذف شده‌اند.",
+   "ZONOS3 shows the best of several takes, the others their first take (Aava reads long texts a few sentences at a time). Aava only speaks Persian, so it has no English sample. Emotion tags were rewritten in each model's own form, or removed where a model has none."
+  ],
+  [
+   "تطابق را Whisper large-v3 برای همه یکسان حساب کرده و میانگین نمونه‌هاست. فقط کلمه‌ها را می‌سنجد، نه لحن و مصوت‌ها را.",
+   "Whisper large-v3 computed the match for all of them, averaged over the samples. It checks words only, not tone or short vowels."
+  ]
+ ],
+ "models": {
+  "zonos": {
+   "name": "ZONOS3-Small",
+   "url": "https://huggingface.co/Zyphra/ZONOS3-Small",
+   "voice": [
+    "توصیف نوشتاری",
+    "A written description"
+   ],
+   "tags": [
+    "آزاد، به انگلیسی",
+    "Free text, in English"
+   ],
+   "licence": [
+    "Apache-2.0",
+    "Apache-2.0"
+   ],
+   "match": 0.93,
+   "samples": [
+    "story",
+    "emotions",
+    "reactions",
+    "dialogue",
+    "commentator",
+    "chat",
+    "clone",
+    "mixed",
+    "numbers",
+    "twister",
+    "vowels",
+    "marks-off",
+    "marks-smart"
+   ]
+  },
+  "omni": {
+   "name": "OmniVoice",
+   "url": "https://huggingface.co/k2-fsa/OmniVoice",
+   "voice": [
+    "تقلید از کلیپ راوی",
+    "Cloned from the narrator clip"
+   ],
+   "tags": [
+    "فقط خنده و آه و چند صدای دیگر",
+    "Only laughter, sighs and a few other sounds"
+   ],
+   "licence": [
+    "CC BY-NC، غیرتجاری",
+    "CC BY-NC, non-commercial"
+   ],
+   "match": 0.94,
+   "samples": [
+    "story",
+    "emotions",
+    "reactions",
+    "dialogue",
+    "commentator",
+    "chat",
+    "clone",
+    "mixed",
+    "numbers",
+    "twister",
+    "vowels",
+    "marks-off",
+    "marks-smart"
+   ]
+  },
+  "cbx": {
+   "name": "Chatterbox Persian",
+   "url": "https://huggingface.co/ramin-mahmoodi/Chatterbox-Persian-Expressive",
+   "voice": [
+    "تقلید از کلیپ راوی",
+    "Cloned from the narrator clip"
+   ],
+   "tags": [
+    "ندارد؛ فقط شدت احساس",
+    "None, only a strength setting"
+   ],
+   "licence": [
+    "MIT (به گفتهٔ سازنده)",
+    "MIT, as stated by its author"
+   ],
+   "match": 0.84,
+   "samples": [
+    "story",
+    "emotions",
+    "reactions",
+    "dialogue",
+    "commentator",
+    "chat",
+    "clone",
+    "mixed",
+    "numbers",
+    "twister",
+    "vowels",
+    "marks-off",
+    "marks-smart"
+   ]
+  },
+  "aava": {
+   "name": "Aava 3B",
+   "url": "https://huggingface.co/KEYHAN-A/aava-tts-persian-3b",
+   "voice": [
+    "یک صدای ثابتِ خودش",
+    "Its own single voice"
+   ],
+   "tags": [
+    "ندارد",
+    "None"
+   ],
+   "licence": [
+    "Apache-2.0",
+    "Apache-2.0"
+   ],
+   "match": null,
+   "samples": [
+    "story",
+    "emotions",
+    "reactions",
+    "dialogue",
+    "commentator",
+    "chat",
+    "mixed",
+    "numbers",
+    "twister",
+    "vowels",
+    "marks-off",
+    "marks-smart"
+   ]
+  },
+  "pokka": {
+   "name": "Pokka",
+   "url": "https://huggingface.co/bgub/pokka",
+   "voice": [
+    "تقلید از کلیپ راوی",
+    "Cloned from the narrator clip"
+   ],
+   "tags": [
+    "ندارد",
+    "None"
+   ],
+   "licence": [
+    "Apache-2.0",
+    "Apache-2.0"
+   ],
+   "match": null,
+   "samples": [
+    "story",
+    "emotions",
+    "reactions",
+    "dialogue",
+    "commentator",
+    "chat",
+    "clone",
+    "mixed",
+    "numbers",
+    "twister",
+    "vowels",
+    "marks-off",
+    "marks-smart"
+   ]
+  }
+ }
+}
