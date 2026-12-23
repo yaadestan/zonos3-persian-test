@@ -41,7 +41,7 @@ STORY = (
     "یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [laughs warmly] الهی بمیرم! آوردیمش کنار بخاری، "
     "یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [tender] از اون شب به بعد، دیگه مالِ خودمون بود."
 )
-WORM = "کرم خاکی زیر خاک باغچه‌مونه، ولی گل سرخ خوشگله تو گلدون خونه‌ست."
+WORM = "کرم خاکی تو خاک باغچه‌مونه، ولی گل سرخ خوشگله تو گلدون خونه‌ست."
 GUIDED = {"instruction_cfg": 1.8}
 
 # name: (Persian title, English title, text, diacritics level, voice, pauses, guidance)
