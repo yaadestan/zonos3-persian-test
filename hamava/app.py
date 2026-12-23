@@ -21,9 +21,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, backends, benchmark, config, download, hardware
+from . import __version__, backends, benchmark, config, download, hardware, pokka
 from .download import G2P_PATH
-from .fa import prepare, similarity, split_words
+from .fa import prepare, pronounce, similarity, split_words
 from .fa.g2p import G2P
 from .loudness import level_wav
 
@@ -35,23 +35,23 @@ Level = Literal["off", "normalize", "ezafe", "smart", "full"]
 
 
 class ModelDownload:
-    """``python -m hamava.download local`` beside the studio. It ends with the studio and goes on at the next start."""
+    """``python -m hamava.download <task>`` beside the studio. It ends with the studio; ZONOS3's goes on at the next start."""
 
-    def __init__(self):
+    def __init__(self, task: str = "local", log: str = "download.log", ready=None):
         self.process: subprocess.Popen | None = None
-        self.log = config.DATA / "download.log"
+        self.task, self.log, self.ready = task, config.DATA / log, ready or backends.local_ready
 
     @property
     def running(self) -> bool:
         return self.process is not None and self.process.poll() is None
 
     def start(self) -> None:
-        if self.running or backends.local_ready():
+        if self.running or self.ready():
             return
         config.DATA.mkdir(exist_ok=True)
         with self.log.open("w", encoding="utf-8") as log:
             self.process = subprocess.Popen(
-                [sys.executable, "-u", "-m", "hamava.download", "local"], cwd=config.ROOT, stdout=log, stderr=log
+                [sys.executable, "-u", "-m", "hamava.download", self.task], cwd=config.ROOT, stdout=log, stderr=log
             )
 
     def stop(self) -> None:
@@ -89,11 +89,13 @@ def _plan() -> dict:
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     app.state.download = ModelDownload()
+    app.state.pokka = ModelDownload("pokka", "pokka.log", pokka.ready)
     await asyncio.to_thread(app.state.download.follow_settings)
     async with httpx.AsyncClient(timeout=backends.TIMEOUT, verify=config.tls()) as client:
         app.state.client = client
         yield
     app.state.download.stop()
+    app.state.pokka.stop()
 
 
 app = FastAPI(title="HamAva", version=__version__, lifespan=_lifespan)
@@ -146,6 +148,13 @@ class SpeechIn(PrepareIn):
     top_k: int | None = Field(None, ge=1)
     repetition_penalty: float | None = Field(None, ge=1, le=10)
     seed: int | None = Field(None, ge=0)
+
+
+class PokkaIn(PrepareIn):
+    clip: str = ""
+    temperature: float = Field(0.2, ge=0, le=1)
+    pause: float = Field(0.11, ge=0, le=2)
+    seed: int = Field(1, ge=0, le=2**31)
 
 
 class AudioIn(BaseModel):
@@ -341,7 +350,7 @@ async def speech(body: SpeechIn, request: Request):
     names = ("temperature", "top_p", "top_k", "repetition_penalty", "seed")
     guidance = ("reference_cfg", "instruction_cfg", "tag_cfg")
     job = backends.Speech(
-        text=spoken,
+        text=spoken if body.level == "off" else pronounce(spoken),  # the page shows the text without these tags
         clips=[backends.Clip(_data(c.data), c.text.strip(), c.speaker) for c in body.clips],
         description=body.description.strip(),
         pauses=body.pauses,
@@ -355,6 +364,33 @@ async def speech(body: SpeechIn, request: Request):
     if result.audio:
         result.audio = await run_in_threadpool(level_wav, result.audio)
     return {"text": spoken, **_saved(result, "speech")}
+
+
+def _pokka_state(request: Request) -> dict:
+    job = request.app.state.pokka
+    lines = job.log.read_text("utf-8", "replace").strip().splitlines() if job.process and job.log.exists() else []
+    return {"ready": pokka.ready(), "running": job.running, "message": lines[-1][:300] if lines else ""}
+
+
+@app.get("/api/pokka")
+async def pokka_state(request: Request):
+    return await run_in_threadpool(_pokka_state, request)
+
+
+@app.post("/api/pokka/install")
+async def pokka_install(request: Request):
+    await run_in_threadpool(request.app.state.pokka.start)
+    return await run_in_threadpool(_pokka_state, request)
+
+
+@app.post("/api/pokka/speech")
+async def pokka_speech(body: PokkaIn):
+    """The same text, spoken by Pokka on this computer. It gets the vowel marks, but not ZONOS3's pronunciation tags."""
+    spoken = (await run_in_threadpool(_prepare, body.text, body.level)).strip()
+    clip = _data(body.clip) if body.clip else ""
+    audio, timing = await run_in_threadpool(pokka.speak, spoken, clip, body.temperature, body.pause, body.seed)
+    result = backends.Result(audio=await run_in_threadpool(level_wav, audio))
+    return {"text": spoken, **timing, **_saved(result, "pokka")}
 
 
 @app.post("/api/transcribe")

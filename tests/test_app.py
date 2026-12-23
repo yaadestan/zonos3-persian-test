@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hamava import app as studio
-from hamava import backends, benchmark, config, hardware
+from hamava import backends, benchmark, config, hardware, pokka
 from tools import add_benchmark
 
 PCM = b"\x01\x00" * 4410
@@ -180,3 +180,45 @@ def test_hostile_benchmark():
     for changes in ({"backend": "space"}, {"date": "x"}, {"results": {"fa": {}, "en": {}}}):
         with pytest.raises((ValueError, KeyError)):
             add_benchmark.parse(f"```json\n{json.dumps(report(**changes))}\n```")
+
+
+def test_pokka_reads_the_marked_text_without_tags(client, monkeypatch):
+    assert client.post("/api/pokka/speech", json={"text": "سلام"}).status_code == 502  # not installed
+
+    class Model:
+        said = []
+
+        def generate(self, text, lang, **options):
+            self.said.append((text, lang, options["temp"], options["pause_seconds"]))
+            return pokka.np.zeros(2400, "f4") + 0.1, {"elapsed_s": 0.5}
+
+    monkeypatch.setattr(pokka, "ready", lambda: True)
+    monkeypatch.setattr(pokka, "_load", Model)
+    body = {"text": "[happy] این گُل ۲ تاست. [pause:0.5] Hello!", "level": "normalize"}
+    answer = client.post("/api/pokka/speech", json=body)
+    assert answer.status_code == 200, answer.text
+    assert Model.said == [("این گُل دو تاست.", "fa", 0.2, 0.11), ("Hello!", "en", 0.2, 0.11)]
+    assert answer.json()["seconds"] == 0.7
+
+
+def test_a_container_uses_only_the_processors_it_may(monkeypatch):
+    files = {"cpu.max": None, "cpu.cfs_quota_us": "1530000\n", "cpu.cfs_period_us": "100000\n"}
+
+    def read(path):
+        if files.get(path.name) is None:
+            raise OSError
+        return files[path.name]
+
+    monkeypatch.setattr(hardware.os, "cpu_count", lambda: 144)
+    monkeypatch.setattr(hardware.Path, "read_text", read)
+    assert hardware.cores() == 15
+    files["cpu.max"] = "max 100000"
+    assert hardware.cores() == 144
+
+
+def test_pronunciation_tags_go_to_the_model_and_not_to_the_page(client, monkeypatch):
+    end = {"choices": [{"delta": {"audio": {"data": base64.b64encode(PCM).decode()}}, "finish_reason": "stop"}]}
+    seen = serve(monkeypatch, lambda r: httpx.Response(200, text=sse(end)))
+    answer = client.post("/api/speech", json={"text": "این گُله", "level": "normalize"}).json()
+    assert answer["text"] == "این گُله"
+    assert json.loads(seen[0].content)["messages"][0]["content"] == "این گُله [گُله pronounced gole]"

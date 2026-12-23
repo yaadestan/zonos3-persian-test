@@ -67,7 +67,8 @@ def _time(match: re.Match) -> str:
     hour, minute = int(match[1]), int(match[2])
     if hour > 24 or minute > 59:
         return match[0]
-    return cardinal(hour) + (f" و {cardinal(minute)} دقیقه" if minute else "")
+    spoken = {0: "", 15: " و ربع", 30: " و نیم"}  # as people say it
+    return cardinal(hour) + spoken.get(minute, f" و {cardinal(minute)} دقیقه")
 
 
 def _phone(match: re.Match) -> str:

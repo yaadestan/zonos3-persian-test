@@ -3,7 +3,7 @@ from functools import lru_cache
 import pytest
 
 from hamava.download import G2P_PATH
-from hamava.fa import prepare, similarity, split_words
+from hamava.fa import pronounce, prepare, similarity, split_words
 from hamava.fa.diacritics import align, match_words, vocalize
 from hamava.fa.g2p import G2P
 from hamava.fa.normalize import normalize
@@ -32,7 +32,9 @@ def test_ordinal_and_decimal():
         ("می روم", "می‌روم"),
         ("کتاب ها", "کتاب‌ها"),
         ("۲۵٪ تخفیف", "بیست و پنج درصد تخفیف"),
-        ("ساعت ۱۴:۳۰", "ساعت چهارده و سی دقیقه"),
+        ("ساعت ۱۴:۳۰", "ساعت چهارده و نیم"),
+        ("ساعت ۷:۱۵", "ساعت هفت و ربع"),
+        ("ساعت ۷:۲۰", "ساعت هفت و بیست دقیقه"),
         ("۱۴۰۵/۱۰/۰۲", "دومِ دیِ هزار و چهارصد و پنج"),
         ("۲,۵۰۰ تومان", "دو هزار و پانصد تومان"),
         ("$20", "بیست دلار"),
@@ -134,3 +136,16 @@ def test_split_words():
     words = [(p["base"], p["bare"], p["ezafe"]) for p in pieces if "bare" in p]
     assert words == [("خانه", "خانه", True), ("کِرم", "کرم", True), ("خاکی", "خاکی", False)]
     assert {"کِرم", "کَرَم"} <= set(split_words("کرم")[0]["choices"])
+
+
+@pytest.mark.parametrize(
+    "text, tagged",
+    [
+        ("گُلِ سرخ", "گُلِ [گُل pronounced gol] سرخ"),
+        ("اون کَرَمه.", "اون کَرَمه [کَرَمه pronounced karame]."),
+        ("گُل [گُل pronounced gol] خوب", "گُل [گُل pronounced gol] خوب"),
+        ("گل بَعد کتابِ من", "گل بَعد کتابِ من"),
+    ],
+)
+def test_homographs_get_a_pronunciation_tag(text, tagged):
+    assert pronounce(text) == tagged

@@ -1,0 +1,28 @@
+{
+ "zonos": {
+  "known": {
+   "right": 47,
+   "of": 72
+  },
+  "bare": {
+   "right": 26,
+   "of": 60
+  },
+  "marks": {
+   "right": 36,
+   "of": 60
+  },
+  "marks+sukun": {
+   "right": 42,
+   "of": 60
+  },
+  "marks+tag": {
+   "right": 48,
+   "of": 60
+  },
+  "tag": {
+   "right": 28,
+   "of": 60
+  }
+ }
+}

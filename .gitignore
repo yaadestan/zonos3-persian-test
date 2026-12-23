@@ -9,3 +9,6 @@ models/
 *.wav
 !tests/*.wav
 outputs/
+
+# Recorded plays stay local until they are approved
+stories/*.mp3

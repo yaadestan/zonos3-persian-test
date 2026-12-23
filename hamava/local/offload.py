@@ -19,11 +19,12 @@ from zonos3 import safetensors
 from zonos3.config import ModelConfig
 from zonos3.refcomp import rope_table
 
+from ..hardware import cores
 from . import kernels
 from .space.portable_lm import PortableLM
 
 EXPERTS = "lm_experts_nvfp4.safetensors"
-WORKERS = min(16, os.cpu_count() or 4)  # each reads an expert and applies it
+WORKERS = min(16, cores())  # each reads an expert and applies it
 
 
 class ExpertFile:

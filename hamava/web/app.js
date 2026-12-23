@@ -417,6 +417,52 @@ const TABS = {
     ];
   },
 
+  versus() {
+    const text = area(EXAMPLES[2][0]), level = levelSelect(), description = el("input", { dir: "auto", placeholder: t("descriptionHint") });
+    const source = audioSource(true), output = resultBox(), setup = resultBox();
+    const temperature = el("input", { type: "number", min: 0, max: 1, step: 0.05, value: 0.2 });
+    const pause = el("input", { type: "number", min: 0, max: 2, step: 0.01, value: 0.11 });
+    const seed = el("input", { type: "number", min: 0, max: 2 ** 31, value: 1 });
+    let timer;
+    const show = (pokka) => {
+      setup.hidden = pokka.ready;
+      const install = el("button", { type: "button", onclick: async () => {
+        install.disabled = true;
+        try { show(await api("/api/pokka/install", {})); } catch (error) { setup.append(el("p", { className: "error", role: "alert" }, error.message)); }
+      } }, icon("download"), t("pokkaInstall"));
+      setup.replaceChildren(el("p", {}, t(pokka.running ? "pokkaInstalling" : "pokkaMissing")),
+        pokka.message ? el("small", { dir: "ltr" }, pokka.message) : "", pokka.running ? bars() : el("div", {}, install));
+      clearTimeout(timer);
+      if (pokka.running) timer = setTimeout(async () => show(await api("/api/pokka").catch(() => pokka)), 3000);
+    };
+    api("/api/pokka").then(show).catch(() => {});
+    return [
+      lead("versusLead"), setup, sheet("text", "transcribe", text, field("level", level, t("levelHint"))),
+      sheet("voiceTitle", "record", source.node, field("description", description, t("versusDescription"))),
+      sheet("pokkaSettings", "settings", el("div", { className: "row" }, field("temperature", temperature), field("pokkaPause", pause), field("seed", seed)), el("small", {}, t("pokkaHint"))),
+      el("div", {}, runner("compare", output, async (box) => {
+        if (!text.value.trim()) throw new Error(t("noText"));
+        const data = await source.get(), body = { text: text.value, level: level.value, seed: Number(seed.value) };
+        const models = {
+          "ZONOS3-Small": () => api("/api/speech", { ...body, description: description.value, clips: data ? [{ data }] : [] }),
+          "Pokka 1.0": () => api("/api/pokka/speech", { ...body, clip: data ?? "", temperature: Number(temperature.value), pause: Number(pause.value) }),
+        };
+        // Side by side, and one failing does not take the other with it.
+        await Promise.all(Object.entries(models).map(async ([name, make]) => {
+          const card = el("div", { className: "result" }, el("strong", { dir: "ltr" }, name), bars()), began = Date.now();
+          box.append(card);
+          try {
+            const answer = await make(), spent = answer.elapsed ?? Math.round((Date.now() - began) / 100) / 10;
+            card.replaceChildren(el("strong", { dir: "ltr" }, name), ...player(answer), el("small", {}, `${t("madeIn")} ${spent} ${t("seconds")}`), el("p", { className: "spoken", dir: "auto" }, answer.text));
+          } catch (error) {
+            card.replaceChildren(el("strong", { dir: "ltr" }, name), el("p", { className: "error", role: "alert", dir: "auto" }, error.message));
+          }
+        }));
+      })),
+      output,
+    ];
+  },
+
   transcribe() {
     const source = audioSource(), style = select(["plain", "speakers", "withPauses", "rich"].map((s) => [s, t(s)])), custom = el("input", { dir: "auto" }), output = resultBox();
     return [

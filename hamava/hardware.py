@@ -21,6 +21,19 @@ ENGINE = (
 )
 
 
+def cores() -> int:
+    """The processors this process may use: a container is often allowed a few of the many the machine has."""
+    count = os.cpu_count() or 1
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+    except (OSError, ValueError):
+        try:
+            quota, period = (Path(f"/sys/fs/cgroup/cpu/cpu.cfs_{n}_us").read_text().strip() for n in ("quota", "period"))
+        except OSError:
+            return count
+    return count if quota in ("max", "-1") else max(1, min(count, int(quota) // int(period)))
+
+
 def _ram_gb() -> float:
     if sys.platform == "win32":
 
@@ -76,7 +89,7 @@ def detect() -> dict:
     return {
         "os": f"{system} {release}",
         "cpu": _cpu(),
-        "threads": os.cpu_count() or 1,
+        "threads": cores(),
         "ram_gb": round(_ram_gb(), 1),
         "gpus": _gpus(),
     }

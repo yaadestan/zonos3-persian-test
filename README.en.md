@@ -12,15 +12,26 @@ Made by ZONOS3-Small, with the level evened out by HamAva. Match compares the te
 
 <!-- samples -->
 
-| Sample | What it shows | Match |
-|---|---|---|
-| [▶ Persian, text unchanged](samples/persian-off.mp3?raw=true) | The model guesses the vowels | 98% |
-| [▶ Persian, ezafe and homographs (default)](samples/persian-smart.mp3?raw=true) | The same sentence after the Persian front end | 100% |
-| [▶ Persian, all vowels](samples/persian-full.mp3?raw=true) | The same sentence with every vowel written | not measured |
+| Sample | What it shows | Text sent to the model | Match |
+|---|---|---|---|
+| [▶ A grandmother's memory](https://yaadestan.github.io/zonos3-persian-test/#story) | Changing emotions, a laugh, a gasp and timed pauses | [warm] بیا عزیزم، بیا بشین پیشِ خودم. [pause:0.5] یه چیزی برات تعریف کنم، مالِ وقتیه که خودمم قدِ تو بودم. [pause:0.7] یه شبِ زمستون بود، برف اومده بود تا زانو. [pause:0.4] همهْ خواب بودن، که یهو... [gasps] یکی محکم زد به در! [pause:0.6] مامانم یواش گفت: [whispering, worried, asking] این وقتِ شب کیه آخه؟ [pause:0.6] [surprised] در رو که باز کردیم، دیدیم یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [tender, with pity] الهی بمیرم! آوردیمش بغلِ بخاری، یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [warm, smiling] از اون شب به بَعد، دیگه مالِ خودمون بود. | – |
+| [▶ One sentence, four moods](https://yaadestan.github.io/zonos3-persian-test/#emotions) | The same words happy, tearful, angry and whispered | [overjoyed, laughing] وای، بالاخره اومدی! [pause:0.9] [crying, voice breaking] وای... بالاخره اومدی... [pause:0.9] [furious, shouting] وای! بالاخره اومدی؟! [pause:0.9] [whispering secretly] وای، بالاخره اومدی. | 100% |
+| [▶ Sounds between the words](https://yaadestan.github.io/zonos3-persian-test/#reactions) | A yawn, a sigh, a gasp and a laugh | [yawns] وای، دیشب اصلاً نخوابیدم. [sighs] همسایه‌مون تا صبح مهمونی داشت! [gasps] وای، ساعت هشت شد؟! [laughs] بدو که دیرم شد! | 100% |
+| [▶ Two people talking](https://yaadestan.github.io/zonos3-persian-test/#dialogue) | Two speakers made in one go | [speaker:1] الو، سلام! کجایی تو؟ نیم ساعته این‌جا وایسادم! [speaker:2] [laughs nervously] ببخشید، تو ترافیک گیر کردم. پنج دقیقه دیگه می‌رسم. [speaker:1] [annoyed] نیم ساعت پیش هم همینو گفتی! [speaker:2] خب این دفعه دیگه راست می‌گم، به جونِ خودم! | 98% |
+| [▶ A football commentator](https://yaadestan.github.io/zonos3-persian-test/#commentator) | A voice made from a description only, with rising excitement | [fast, excited] توپ رو می‌گیره، از یکی رد می‌شه، از دومی هم رد می‌شه! [building up] حالا خودشه و دروازه‌بان... شوت می‌زنه... [screaming with joy] تویِ دروازه! گُل! گُل! چه گُلی زد! | 100% |
+| [▶ Casual chat](https://yaadestan.github.io/zonos3-persian-test/#chat) | Everyday spoken Persian | [cheerful, greeting a close friend] سلام! چطوری؟ [teasing] کجایی تو، پیدات نیست؟ [laughs] [casual, inviting] هوا امروز خیلی خوبه، پاشو بیا بِریم [بِریم pronounced berim] بیرون یه قهوه بزنیم. [playful] مهمونِ من! | 100% |
+| [▶ The same voice, in English](https://yaadestan.github.io/zonos3-persian-test/#clone) | The voice of “Casual chat” cloned into another language | Hey, it's me again! Same voice, but now I'm speaking English. [laughs] Pretty cool, right? | 100% |
+| [▶ Persian and English mixed](https://yaadestan.github.io/zonos3-persian-test/#mixed) | English words inside a Persian sentence | [casual, a bit rushed] ببین، اون file رو برات email کردم. یه نگاه بهش بنداز، تا شب بهم feedback بده که فردا deadline داریم! | 68% |
+| [▶ Time, money and percent](https://yaadestan.github.io/zonos3-persian-test/#numbers) | Numbers written out as speech before the model sees them | [casual, excited about a bargain] بلیتش دویست و پنجاه هزار تومنه، وَلی با بیست درصد تخفیف می‌شه دویست هزار تومن. [reminding a friend] شنبه ساعتِ هفت و نیم دَمِ [دَم pronounced dam] در باش! | 100% |
+| [▶ A tongue twister](https://yaadestan.github.io/zonos3-persian-test/#twister) | Alternating s and sh, first slowly and then fast | [slowly, carefully] شیش سیخ جیگر، سیخی شیش هزار! [pause:0.6] [very fast] شیش سیخ جیگر، سیخی شیش هزار! شیش سیخ جیگر، سیخی شیش هزار! [laughs] وای، زبونم گِره خورد! | 96% |
+| [▶ Does the model read vowel marks?](https://yaadestan.github.io/zonos3-persian-test/#vowels) | Words with one spelling and two pronunciations | این گُله [گُله pronounced gole]، اون گِله [گِله pronounced gele]. این کِرمه [کِرمه pronounced kerme]، اون کَرَمه [کَرَمه pronounced karame]. اون مَرده [مَرده pronounced marde]، دیشب مُرد [مُرد pronounced mord]. این شِکَره [شِکَره pronounced shekare]، اون شُکره [شُکره pronounced shokre]. | – |
+| [▶ No marks](https://yaadestan.github.io/zonos3-persian-test/#marks-off) | The model guesses the vowels | [amazed, telling a friend] یه کرم خاکی تو باغچه دیدم، انقد گنده بود! [cheerful, casual] گل سرخ خونه‌مونم گذاشتم تو گلدون. | 96% |
+| [▶ Smart marks (default)](https://yaadestan.github.io/zonos3-persian-test/#marks-smart) | The same sentence with ezafe and homographs marked | [amazed, telling a friend] یه کِرمِ [کِرم pronounced kerm] خاکی تو باغچه دیدم، انقد گنده بود! [cheerful, casual] گُلِ [گُل pronounced gol] سرخِ خونه‌مونم گذاشتم تو گلدون. | 96% |
+| [▶ Rain on a tin roof](https://yaadestan.github.io/zonos3-persian-test/#sound) | A sound made from a description (official server only) | Heavy rain falling on a tin roof with distant rolling thunder | – |
 
 <!-- /samples -->
 
-`python tools/make_samples.py` makes the samples and this table again.
+Click a name to play it on the [samples page](https://yaadestan.github.io/zonos3-persian-test/?lang=en). Match checks the words only, not the tone or the vowels. `python tools/make_samples.py` makes the samples and this table again.
 
 ![The speech tab and the pronunciation editor](docs/images/studio.png)
 
@@ -76,6 +87,10 @@ ZONOS3-Small has 61 billion parameters and its official engine needs an H100. It
 
 Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. Words with one usual reading come from a dictionary built from the open [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) data. Mistakes remain: open "Check and fix pronunciations", press the wrong word and choose the right reading, for this text or for good.
 
+### Compare with Pokka
+
+The Pokka tab also speaks the same text with [Pokka](https://huggingface.co/bgub/pokka), a small model (about 0.5 GB) that runs on the processor. It has no emotion tags or voice descriptions, and its tone is plainer. The tab installs it.
+
 ## Tested hardware
 
 This table fills with the results users send. RTF is seconds of work per second of speech: lower is better. Match compares the text with what the model hears in its own speech.
@@ -98,6 +113,6 @@ python -m pytest
 
 ## License
 
-Apache-2.0. `hamava/local/space` comes from [Zyphra's Space](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) under the same license. ZONOS3-Small is Apache-2.0, persian-g2p-tiny is MIT, HomoRich is CC0 and the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar) fonts are OFL.
+Apache-2.0. `hamava/local/space` comes from [Zyphra's Space](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) under the same license. ZONOS3-Small and Pokka are Apache-2.0, persian-g2p-tiny is MIT, HomoRich is CC0 and the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar) fonts are OFL.
 
 Clone only voices you have permission to use, and tell listeners that the speech is generated.

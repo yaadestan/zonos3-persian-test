@@ -3,6 +3,7 @@
 ``python -m hamava.download g2p``    the 33 MB Persian pronunciation model (setup does this)
 ``python -m hamava.download model``  ZONOS3-Small in 4-bit, about 40 GB, into models/ZONOS3-Small
 ``python -m hamava.download local``  the packages of the local engine, then the model (the studio does this by itself)
+``python -m hamava.download pokka``  Pokka 1.0, a small speech model to compare with (0.5 GB), into models/pokka
 
 Run the same command again after an interruption: it goes on where it stopped. HF_TOKEN is used if it is set.
 """
@@ -30,6 +31,10 @@ SMALL_REPO = "Zyphra/ZONOS3-Small"
 SMALL_DIR = MODELS / "ZONOS3-Small"
 SMALL_FILES = ("config", "tokenizer", "manifest", "wave_encoder", "refcomp", "codec_decoder", "lm_dense", "lm_experts_nvfp4")
 CHUNK = 1 << 20
+POKKA_REPO = "bgub/pokka"
+POKKA_DIR = MODELS / "pokka"
+POKKA_FILES = ("config.json", "tokenizer-v5.json", "model.safetensors")
+POKKA_PACKAGES = ("pokka-tts==1.0.5", "av>=16")
 ENGINE_SOURCE = "https://github.com/Zyphra/ZONOS3-Small/archive/afdf4d000d1423b11fca777fa0a9ed2958ef740c.zip"
 ENGINE_MODULES = ("torch", "av", "scipy", "numba", "zonos3")
 
@@ -104,10 +109,10 @@ def g2p() -> None:
         fetch(G2P_REPO, tree(G2P_REPO)["model.safetensors"], G2P_PATH)
 
 
-def _lock():
-    """One download at a time: two would write the same file. The lock ends with the process."""
+def _lock(name: str = ".lock"):
+    """One download of a model at a time: two would write the same file. The lock ends with the process."""
     MODELS.mkdir(parents=True, exist_ok=True)
-    file = (MODELS / ".lock").open("a+")
+    file = (MODELS / name).open("a+")
     try:
         if os.name == "nt":
             import msvcrt
@@ -138,10 +143,11 @@ def packages_ready() -> bool:
     return all(importlib.util.find_spec(name) for name in ENGINE_MODULES)
 
 
-def packages() -> None:
-    def pip(*arguments: str) -> None:
-        subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-q", *arguments], check=True)
+def pip(*arguments: str) -> None:
+    subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-q", *arguments], check=True)
 
+
+def packages() -> None:
     if packages_ready():
         return
     print("installing the packages of the local engine", flush=True)
@@ -170,8 +176,18 @@ def local() -> None:
     model()
 
 
+def pokka() -> None:
+    lock = _lock(".pokka-lock")  # noqa: F841
+    print("installing Pokka's packages", flush=True)
+    pip("--only-binary", "pokka-tts", *POKKA_PACKAGES)  # building it would need a Rust compiler
+    folder = "pokka-q8/"
+    files = [f for path, f in tree(POKKA_REPO).items() if path.startswith(folder)]
+    for info in sorted(files, key=lambda f: f["size"]):  # the weights last: they make it complete
+        fetch(POKKA_REPO, info, POKKA_DIR / info["path"].removeprefix(folder))
+
+
 if __name__ == "__main__":
-    tasks = {"g2p": g2p, "model": model, "local": local}
+    tasks = {"g2p": g2p, "model": model, "local": local, "pokka": pokka}
     if len(sys.argv) != 2 or sys.argv[1] not in tasks:
         raise SystemExit(__doc__)
     tasks[sys.argv[1]]()

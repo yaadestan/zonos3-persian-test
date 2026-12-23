@@ -14,13 +14,26 @@
 
 <!-- samples -->
 
-| نمونه | متن فرستاده‌شده به مدل | تطابق |
-|---|---|---|
-| [▶ بدون تغییر](samples/persian-off.mp3?raw=true) | کرم خاکی در گل باغچه زندگی می‌کند، اما گل سرخ زیبا در گلدان خانه ما است. | ٪۹۸ |
-| [▶ کلمات چندخوانشی (پیش‌فرض)](samples/persian-smart.mp3?raw=true) | کِرمِ خاکی در گُلِ باغچه زندگی می‌کند، اما گُلِ سرخِ زیبا در گلدانِ خانه‌ی ما است. | ٪۱۰۰ |
-| [▶ اعراب کامل](samples/persian-full.mp3?raw=true) | کِرمِ خاکی دَر گُلِ باغچه زِندِگی می‌کُنَد، اَمّا گُلِ سُرخِ زیبا دَر گُلدانِ خانه‌ی ما اَست. | سنجیده نشده |
+| نمونه | چه چیزی را نشان می‌دهد | متن فرستاده‌شده به مدل | تطابق |
+|---|---|---|---|
+| [▶ خاطرهٔ مادربزرگ](https://yaadestan.github.io/zonos3-persian-test/#story) | احساس‌های پشت‌سرهم، خنده، نفسِ حبس‌شده و مکث | [warm] بیا عزیزم، بیا بشین پیشِ خودم. [pause:0.5] یه چیزی برات تعریف کنم، مالِ وقتیه که خودمم قدِ تو بودم. [pause:0.7] یه شبِ زمستون بود، برف اومده بود تا زانو. [pause:0.4] همهْ خواب بودن، که یهو... [gasps] یکی محکم زد به در! [pause:0.6] مامانم یواش گفت: [whispering, worried, asking] این وقتِ شب کیه آخه؟ [pause:0.6] [surprised] در رو که باز کردیم، دیدیم یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [tender, with pity] الهی بمیرم! آوردیمش بغلِ بخاری، یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [warm, smiling] از اون شب به بَعد، دیگه مالِ خودمون بود. | – |
+| [▶ یک جمله، چهار حس](https://yaadestan.github.io/zonos3-persian-test/#emotions) | همان کلمات با شادی، بغض، عصبانیت و پچ‌پچ | [overjoyed, laughing] وای، بالاخره اومدی! [pause:0.9] [crying, voice breaking] وای... بالاخره اومدی... [pause:0.9] [furious, shouting] وای! بالاخره اومدی؟! [pause:0.9] [whispering secretly] وای، بالاخره اومدی. | 100% |
+| [▶ صداهای غیرکلامی](https://yaadestan.github.io/zonos3-persian-test/#reactions) | خمیازه، آه، نفسِ حبس‌شده و خنده | [yawns] وای، دیشب اصلاً نخوابیدم. [sighs] همسایه‌مون تا صبح مهمونی داشت! [gasps] وای، ساعت هشت شد؟! [laughs] بدو که دیرم شد! | 100% |
+| [▶ گفتگوی دو نفر](https://yaadestan.github.io/zonos3-persian-test/#dialogue) | دو گوینده در یک بار ساخت | [speaker:1] الو، سلام! کجایی تو؟ نیم ساعته این‌جا وایسادم! [speaker:2] [laughs nervously] ببخشید، تو ترافیک گیر کردم. پنج دقیقه دیگه می‌رسم. [speaker:1] [annoyed] نیم ساعت پیش هم همینو گفتی! [speaker:2] خب این دفعه دیگه راست می‌گم، به جونِ خودم! | 98% |
+| [▶ گزارشگر فوتبال](https://yaadestan.github.io/zonos3-persian-test/#commentator) | ساخت صدا فقط از روی توصیف، با هیجانِ رو به اوج | [fast, excited] توپ رو می‌گیره، از یکی رد می‌شه، از دومی هم رد می‌شه! [building up] حالا خودشه و دروازه‌بان... شوت می‌زنه... [screaming with joy] تویِ دروازه! گُل! گُل! چه گُلی زد! | 100% |
+| [▶ گپ دوستانه](https://yaadestan.github.io/zonos3-persian-test/#chat) | فارسیِ محاوره‌ایِ روزمره | [cheerful, greeting a close friend] سلام! چطوری؟ [teasing] کجایی تو، پیدات نیست؟ [laughs] [casual, inviting] هوا امروز خیلی خوبه، پاشو بیا بِریم [بِریم pronounced berim] بیرون یه قهوه بزنیم. [playful] مهمونِ من! | 100% |
+| [▶ همان صدا، به انگلیسی](https://yaadestan.github.io/zonos3-persian-test/#clone) | تقلید صدای «گپ دوستانه» به یک زبان دیگر | Hey, it's me again! Same voice, but now I'm speaking English. [laughs] Pretty cool, right? | 100% |
+| [▶ فارسی و انگلیسی قاطی](https://yaadestan.github.io/zonos3-persian-test/#mixed) | کلمه‌های انگلیسی وسط جملهٔ فارسی | [casual, a bit rushed] ببین، اون file رو برات email کردم. یه نگاه بهش بنداز، تا شب بهم feedback بده که فردا deadline داریم! | 68% |
+| [▶ ساعت، مبلغ و درصد](https://yaadestan.github.io/zonos3-persian-test/#numbers) | تبدیل عدد به گفتارِ خودمونی، پیش از رسیدن به مدل | [casual, excited about a bargain] بلیتش دویست و پنجاه هزار تومنه، وَلی با بیست درصد تخفیف می‌شه دویست هزار تومن. [reminding a friend] شنبه ساعتِ هفت و نیم دَمِ [دَم pronounced dam] در باش! | 100% |
+| [▶ زبون‌گیر](https://yaadestan.github.io/zonos3-persian-test/#twister) | تلفظ «س» و «ش» پشت‌سرهم، اول آروم و بعد تند | [slowly, carefully] شیش سیخ جیگر، سیخی شیش هزار! [pause:0.6] [very fast] شیش سیخ جیگر، سیخی شیش هزار! شیش سیخ جیگر، سیخی شیش هزار! [laughs] وای، زبونم گِره خورد! | 96% |
+| [▶ آیا مدل اعراب را می‌خواند؟](https://yaadestan.github.io/zonos3-persian-test/#vowels) | کلمه‌هایی با یک املا و دو تلفظ | این گُله [گُله pronounced gole]، اون گِله [گِله pronounced gele]. این کِرمه [کِرمه pronounced kerme]، اون کَرَمه [کَرَمه pronounced karame]. اون مَرده [مَرده pronounced marde]، دیشب مُرد [مُرد pronounced mord]. این شِکَره [شِکَره pronounced shekare]، اون شُکره [شُکره pronounced shokre]. | – |
+| [▶ بدون اعراب](https://yaadestan.github.io/zonos3-persian-test/#marks-off) | مدل خودش مصوت‌ها را حدس می‌زند | [amazed, telling a friend] یه کرم خاکی تو باغچه دیدم، انقد گنده بود! [cheerful, casual] گل سرخ خونه‌مونم گذاشتم تو گلدون. | 96% |
+| [▶ اعراب هوشمند (پیش‌فرض)](https://yaadestan.github.io/zonos3-persian-test/#marks-smart) | همان جمله، با کسرهٔ اضافه و اعراب کلمه‌های چندخوانشی | [amazed, telling a friend] یه کِرمِ [کِرم pronounced kerm] خاکی تو باغچه دیدم، انقد گنده بود! [cheerful, casual] گُلِ [گُل pronounced gol] سرخِ خونه‌مونم گذاشتم تو گلدون. | 96% |
+| [▶ بارون روی شیروونی](https://yaadestan.github.io/zonos3-persian-test/#sound) | ساخت صدای محیط از روی توصیف (فقط با سرور رسمی) | Heavy rain falling on a tin roof with distant rolling thunder | – |
 
 <!-- /samples -->
+
+روی نام هر نمونه بزنید تا در [صفحهٔ نمونه‌ها](https://yaadestan.github.io/zonos3-persian-test/) پخش شود. تطابق فقط کلمه‌ها را می‌سنجد، نه لحن و مصوت‌ها را.
 
 برای شنیدن همهٔ احساس‌ها، در برگهٔ «متن به گفتار» دکمهٔ «👵 خاطرهٔ مادربزرگ» را بزنید. `python tools/make_samples.py` نمونه‌ها و این جدول را از نو می‌سازد.
 
@@ -128,6 +141,10 @@ ZONOS3-Small شصت‌ویک میلیارد پارامتر دارد و موتو�
 
 این مدل تلفظ گاهی اشتباه می‌کند. «بررسی و اصلاح تلفظ‌ها» را بزنید، روی کلمهٔ غلط کلیک کنید و خوانش درست را انتخاب کنید. «همیشه این‌طور بخوان» آن را برای متن‌های بعدی هم نگه می‌دارد.
 
+### مقایسه با Pokka
+
+برگهٔ «مقایسه با Pokka» همان متن را با [Pokka](https://huggingface.co/bgub/pokka) هم می‌سازد. Pokka سبک است (حدود ۰٫۵ گیگابایت) و روی CPU اجرا می‌شود، ولی تگ احساس و توصیف صدا ندارد و لحنش ساده‌تر است. از همان برگه نصب می‌شود.
+
 ## سخت‌افزارهای آزمایش‌شده
 
 این جدول با نتیجه‌هایی که کاربران می‌فرستند پر می‌شود. RTF یعنی برای هر ثانیه صدا چند ثانیه پردازش لازم بوده است؛ کمتر بهتر است. Match شباهت متن اصلی با متنی است که مدل از صدای ساخته‌شده شنیده است.
@@ -146,7 +163,7 @@ _No results yet. / هنوز نتیجه‌ای ثبت نشده است._
 
 ## مجوز
 
-کد این پروژه Apache-2.0 است. پوشهٔ `hamava/local/space` از [Space رسمی Zyphra](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) با همین مجوز آمده است. مدل ZONOS3-Small مجوز Apache-2.0، مدل persian-g2p-tiny مجوز MIT، دادهٔ HomoRich مجوز CC0 و قلم [وزیرمتن](https://github.com/rastikerdar/vazirmatn) و [لاله‌زار](https://github.com/BornaIz/Lalezar) مجوز OFL دارند.
+کد این پروژه Apache-2.0 است. پوشهٔ `hamava/local/space` از [Space رسمی Zyphra](https://huggingface.co/spaces/Zyphra/ZONOS3-Small) با همین مجوز آمده است. مدل‌های ZONOS3-Small و Pokka مجوز Apache-2.0، مدل persian-g2p-tiny مجوز MIT، دادهٔ HomoRich مجوز CC0 و قلم [وزیرمتن](https://github.com/rastikerdar/vazirmatn) و [لاله‌زار](https://github.com/BornaIz/Lalezar) مجوز OFL دارند.
 
 فقط صدای کسانی را تقلید کنید که اجازه داده‌اند، و به شنونده بگویید صدا ساختگی است.
 

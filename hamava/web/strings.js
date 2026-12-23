@@ -1,7 +1,7 @@
 // Every text of the page: [Persian, English].
 export const STRINGS = {
   title: ["هم‌آوا", "HamAva"],
-  speak: ["متن به گفتار", "Speech"], dialogue: ["گفتگو", "Dialogue"], lab: ["مقایسهٔ اعراب", "Vowel test"],
+  speak: ["متن به گفتار", "Speech"], dialogue: ["گفتگو", "Dialogue"], lab: ["مقایسهٔ اعراب", "Vowel test"], versus: ["مقایسه با Pokka", "Compare with Pokka"],
   transcribe: ["گفتار به متن", "Transcribe"], translate: ["ترجمه", "Translate"], chat: ["پرسش از صدا", "Ask"],
   sound: ["ساخت صدا", "Sounds"], lexicon: ["تلفظ‌ها", "Pronunciations"], settings: ["تنظیمات", "Settings"],
 
@@ -48,6 +48,12 @@ export const STRINGS = {
   speaker: ["گویندهٔ", "Speaker"], addTurn: ["نوبت جدید", "Add a turn"], remove: ["حذف", "Remove"], turns: ["نوبت‌ها", "Turns"],
 
   labLead: ["یک متن با چند سطح آماده‌سازی و seed یکسان خوانده می‌شود، سپس مدل هر صدا را دوباره به متن برمی‌گرداند. درصد، شباهت آن متن به متن اصلی است و کسرهٔ اضافه یا اعراب را نمی‌سنجد؛ برای آن‌ها گوش خودتان معیار است. هر سطح دو درخواست مصرف می‌کند.", "One text is read at several preparation levels with the same seed, then the model transcribes each result. The percentage compares that transcript with the text. It does not measure ezafe or short vowels: judge those by ear. Each level takes two requests."],
+  versusLead: ["یک متن را ZONOS3-Small و Pokka 1.0 کنار هم می‌خوانند. Pokka مدل کوچکی است که کاملاً روی پردازندهٔ همین کامپیوتر اجرا می‌شود و سهمیه و اینترنت نمی‌خواهد.", "ZONOS3-Small and Pokka 1.0 read the same text side by side. Pokka is a small model that runs entirely on this computer's processor: no quota and no internet."],
+  versusDescription: ["فقط ZONOS3 توصیف و برچسب‌های لحن را می‌فهمد.", "Only ZONOS3 follows descriptions and tone tags."],
+  pokkaSettings: ["تنظیمات Pokka", "Pokka's settings"], pokkaPause: ["مکث بین جمله‌ها (ثانیه)", "Pause between sentences (s)"],
+  pokkaHint: ["Pokka برچسب لحن ندارد و لحن را از فایل صدا می‌گیرد: ۳ تا ۵ ثانیه صدای خودمانی و بااحساس بدهید. دمای بیشتر خواندن را متنوع‌تر و کمی بی‌ثبات‌تر می‌کند.", "Pokka has no tone tags and takes its delivery from the clip: give it 3 to 5 seconds of casual, lively speech. A higher temperature varies the reading more and is less steady."],
+  pokkaMissing: ["Pokka هنوز نصب نیست (حدود ۰٫۵ گیگابایت).", "Pokka is not installed yet (about 0.5 GB)."], pokkaInstall: ["نصب Pokka", "Install Pokka"],
+  pokkaInstalling: ["در حال نصب Pokka…", "Installing Pokka…"], madeIn: ["زمان ساخت:", "Made in"],
   compare: ["مقایسه", "Compare"], heard: ["متن شنیده‌شده", "Heard"], match: ["شباهت", "Match"],
 
   audio: ["صدا", "Audio"], file: ["انتخاب فایل", "File"], record: ["ضبط با میکروفون", "Record"], stop: ["پایان ضبط", "Stop"],
