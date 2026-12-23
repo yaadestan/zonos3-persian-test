@@ -10,6 +10,7 @@ Run the same command again after an interruption: it goes on where it stopped. H
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import json
 import os
@@ -21,7 +22,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .config import MODELS, ROOT, hf_token
+from .config import MODELS, ROOT, hf_token, tls
 
 G2P_REPO = "mehdi-hf/persian-g2p-tiny"
 G2P_PATH = MODELS / "persian-g2p-tiny" / "model.safetensors"
@@ -40,7 +41,7 @@ def _open(url: str, start: int = 0):
     request = urllib.request.Request(url, headers=headers)
     if token := hf_token():
         request.add_unredirected_header("Authorization", f"Bearer {token}")  # never sent on to the CDN
-    return urllib.request.urlopen(request, timeout=60)
+    return urllib.request.urlopen(request, timeout=60, context=tls())
 
 
 def tree(repo: str) -> dict[str, dict]:
@@ -133,6 +134,7 @@ def model_ready() -> bool:
 
 
 def packages_ready() -> bool:
+    importlib.invalidate_caches()  # they may have been installed since this process started
     return all(importlib.util.find_spec(name) for name in ENGINE_MODULES)
 
 

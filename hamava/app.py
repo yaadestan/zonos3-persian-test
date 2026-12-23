@@ -84,7 +84,7 @@ def _plan() -> dict:
 async def _lifespan(app: FastAPI):
     app.state.download = ModelDownload()
     await asyncio.to_thread(app.state.download.follow_settings)
-    async with httpx.AsyncClient(timeout=backends.TIMEOUT, follow_redirects=False) as client:
+    async with httpx.AsyncClient(timeout=backends.TIMEOUT, verify=config.tls()) as client:
         app.state.client = client
         yield
     app.state.download.stop()

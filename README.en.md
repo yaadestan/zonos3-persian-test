@@ -11,7 +11,7 @@ You need [Python](https://www.python.org/downloads/) 3.12 or newer.
 ```bash
 git clone <repository-url>
 cd <folder>
-start.bat        # Windows
+.\start.bat      # Windows
 ./start.sh       # Linux, macOS
 ```
 

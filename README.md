@@ -15,7 +15,7 @@
 ```bash
 git clone <repository-url>
 cd <folder>
-start.bat        # Windows
+.\start.bat      # Windows
 ./start.sh       # Linux, macOS
 ```
 

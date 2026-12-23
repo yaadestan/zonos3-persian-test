@@ -23,7 +23,7 @@ from . import kernels
 from .space.portable_lm import PortableLM
 
 EXPERTS = "lm_experts_nvfp4.safetensors"
-WORKERS = min(8, os.cpu_count() or 4)  # each reads an expert and applies it
+WORKERS = min(16, os.cpu_count() or 4)  # each reads an expert and applies it
 
 
 class ExpertFile:

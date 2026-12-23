@@ -6,33 +6,36 @@ import numba
 import numpy as np
 
 
-@numba.njit(fastmath=True, nogil=True, cache=True)
-def _rows(packed, scales, x, out, lo, hi):
-    """out[n, r] = sum over columns c of value(r, c) * x[n, c], for the matrix rows lo..hi.
+_MAGNITUDES = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]  # e2m1
+_VALUES = np.array(_MAGNITUDES + [-m for m in _MAGNITUDES], np.float32)
+LOW = _VALUES[np.arange(256) & 15]  # the two numbers of every packed byte
+HIGH = _VALUES[np.arange(256) >> 4]
 
-    A byte holds two e2m1 numbers, low nibble first; every 16 columns share a scale. The magnitudes 0, .5, 1, 1.5, 2, 3,
-    4, 6 are computed, not looked up, so that the loop over a row compiles to vector instructions."""
-    half = packed.shape[1]
-    count = x.shape[0]
+
+@numba.njit(fastmath=True, nogil=True, cache=True, boundscheck=False)
+def _rows(packed, scales, x, out, low_of, high_of):
+    """out[n, r] = sum over columns c of value(r, c) * x[n, c]. Every 16 columns of a row share a scale.
+
+    Decoding, scaling and the product are loops of their own: each then compiles to vector instructions."""
+    rows, half = packed.shape
     low = np.empty(half, np.float32)
     high = np.empty(half, np.float32)
-    for r in range(lo, hi):
+    for r in range(rows):
+        row = packed[r]
         for c in range(half):
-            byte = np.int32(packed[r, c])
-            scale = scales[r, c >> 3]
-            m = byte & 7
-            e = m >> 1
-            value = np.int32(m if e == 0 else (2 + (m & 1)) << (e - 1))
-            low[c] = np.float32(-value if byte & 8 else value) * scale
-            m = (byte >> 4) & 7
-            e = m >> 1
-            value = np.int32(m if e == 0 else (2 + (m & 1)) << (e - 1))
-            high[c] = np.float32(-value if byte & 128 else value) * scale
-        for n in range(count):
+            low[c] = low_of[row[c]]
+            high[c] = high_of[row[c]]
+        for b in range(half // 8):
+            scale = scales[r, b]
+            for c in range(8 * b, 8 * b + 8):
+                low[c] *= scale
+                high[c] *= scale
+        for n in range(x.shape[0]):
+            first, second = x[n, :half], x[n, half:]
             total = np.float32(0)
             for c in range(half):
-                total += low[c] * x[n, c] + high[c] * x[n, half + c]
-            out[n, r] = np.float32(0.5) * total
+                total += low[c] * first[c] + high[c] * second[c]
+            out[n, r] = total
 
 
 @numba.njit(fastmath=True, nogil=True, cache=True)
@@ -52,7 +55,7 @@ def _split(x: np.ndarray) -> np.ndarray:
 def product(packed: np.ndarray, scales: np.ndarray, x: np.ndarray) -> np.ndarray:
     """fp32 [n, rows] for x fp32 [n, columns]."""
     out = np.empty((x.shape[0], packed.shape[0]), np.float32)
-    _rows(packed, scales, _split(x), out, 0, packed.shape[0])
+    _rows(packed, scales, _split(x), out, LOW, HIGH)
     return out
 
 

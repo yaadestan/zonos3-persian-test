@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .config import SPACE_URL
+from .config import SPACE_URL, tls
 from .download import model_ready, packages_ready
 
 MODEL = "Zyphra/ZONOS3-Small"
@@ -85,7 +85,7 @@ class Space:
         host = urlsplit(url).hostname or ""
         self.url = url
         self.headers = {"Authorization": f"Bearer {token}"} if token and host.endswith(".hf.space") else {}
-        self.client = client or httpx.AsyncClient(timeout=TIMEOUT)
+        self.client = client or httpx.AsyncClient(timeout=TIMEOUT, verify=tls())
 
     async def _run(self, task: str, messages: list[dict], options: dict | None = None, **body) -> Result:
         body |= {
@@ -176,7 +176,7 @@ class Server:
     def __init__(self, url: str, key: str = "", client: httpx.AsyncClient | None = None):
         self.url = url.rstrip("/").removesuffix("/v1")
         self.headers = {"Authorization": f"Bearer {key}"} if key else {}
-        self.client = client or httpx.AsyncClient(timeout=TIMEOUT)
+        self.client = client or httpx.AsyncClient(timeout=TIMEOUT, verify=tls())
 
     async def _post(self, path: str, **request) -> httpx.Response:
         try:

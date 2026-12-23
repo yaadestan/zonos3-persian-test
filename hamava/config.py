@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 from pathlib import Path
+
+import certifi
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -56,3 +59,10 @@ def settings() -> dict[str, str]:
 
 def hf_token() -> str:
     return settings()["hf_token"]
+
+
+def tls() -> ssl.SSLContext:
+    """Trust the system's certificates, which include those of a company proxy or an antivirus, and certifi's."""
+    context = ssl.create_default_context()
+    context.load_verify_locations(certifi.where())
+    return context
