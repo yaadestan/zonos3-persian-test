@@ -1,0 +1,145 @@
+"""The whole Persian front end: normalize, apply the user's pronunciations, add ezafe and vowels."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Mapping
+
+from .diacritics import MARKS as MARK_SET
+from .diacritics import match_words, vocalize
+from .normalize import LETTER, MARKS, TAG, ZWNJ, has_persian, normalize
+
+LEVELS = ("off", "normalize", "ezafe", "smart", "full")
+
+# Common words with more than one reading; "smart" writes the vowels of these only.
+HOMOGRAPHS = set(
+    [
+        "کرم",
+        "گل",
+        "مرد",
+        "سر",
+        "شکر",
+        "ملک",
+        "مهر",
+        "پر",
+        "سم",
+        "قدر",
+        "عمر",
+        "کشت",
+        "برد",
+        "خرد",
+        "گرد",
+        "کره",
+        "شش",
+        "بعد",
+        "دم",
+        "جو",
+        "سحر",
+        "علم",
+        "حکم",
+        "خلق",
+        "نشست",
+        "شست",
+        "گرم",
+        "ترک",
+        "درک",
+        "کند",
+        "برنده",
+        "کشنده",
+        "کشته",
+        "درد",
+        "دو",
+        "تن",
+        "خم",
+        "رب",
+        "کرد",
+        "جرم",
+        "حسن",
+        "محرم",
+        "مسلم",
+        "معین",
+        "مقدم",
+        "منکر",
+        "مشک",
+        "نقل",
+        "ولی",
+        "سیر",
+        "اعمال",
+        "اشکال",
+        "اعلام",
+        "صرف",
+        "مثل",
+        "ملکه",
+    ]
+)
+_WORD = re.compile(rf"[{LETTER}{MARKS}]+(?:{ZWNJ}[{LETTER}{MARKS}]+)*")
+_PHRASE = re.compile(rf"(?:[{LETTER}{MARKS}{ZWNJ}]+ ?)+")
+MAX_WORDS = 24  # words given to the model at a time
+
+
+def _bare(text: str) -> str:
+    return "".join(c for c in text if c not in MARK_SET)
+
+
+def _apply_lexicon(text: str, lexicon: Mapping[str, str]) -> str:
+    if not lexicon:
+        return text
+    keys = "|".join(re.escape(k) for k in sorted(lexicon, key=len, reverse=True))
+    edge = rf"\w{MARKS}{ZWNJ}"
+    return re.sub(rf"(?<![{edge}])(?:{keys})(?![{edge}])", lambda m: lexicon[m[0]], text)
+
+
+def _vocalize_phrase(phrase: str, level: str, g2p: Callable[[str], str]) -> str:
+    matches = list(_WORD.finditer(phrase))
+    out, end = [], 0
+    for start in range(0, len(matches), MAX_WORDS):
+        group = matches[start : start + MAX_WORDS]
+        words = [m[0] for m in group]
+        try:
+            spoken = match_words(words, g2p(" ".join(words)).split())
+        except ValueError:
+            spoken = [None] * len(words)
+        for match, phonemes in zip(group, spoken):
+            out.append(phrase[end : match.start()])
+            vowels = level == "full" or (level == "smart" and _bare(match[0]) in HOMOGRAPHS)
+            out.append(match[0] if phonemes is None else vocalize(match[0], phonemes, vowels))
+            end = match.end()
+    return "".join(out) + phrase[end:]
+
+
+def prepare(
+    text: str, level: str = "smart", lexicon: Mapping[str, str] | None = None, g2p: Callable[[str], str] | None = None
+) -> str:
+    """Persian ``text`` as it should be sent to the TTS model. English text and [tags] pass through."""
+    if level not in LEVELS:
+        raise ValueError(f"level must be one of {', '.join(LEVELS)}")
+    if level == "off" or not has_persian(text):
+        return text
+    pieces = []
+    for piece in TAG.split(normalize(text)):
+        if not TAG.fullmatch(piece):
+            piece = _apply_lexicon(piece, lexicon or {})
+            if level != "normalize":
+                if g2p is None:
+                    raise ValueError(f"level {level!r} needs the G2P model")
+                piece = _PHRASE.sub(lambda m: _vocalize_phrase(m[0], level, g2p), piece)
+        pieces.append(piece)
+    return "".join(pieces)
+
+
+def _comparable(text: str) -> str:
+    text = _bare(TAG.sub(" ", normalize(text))).lower().replace(ZWNJ, "")
+    return re.sub(r"[\W_]+", "", text)
+
+
+def similarity(expected: str, heard: str) -> float:
+    """0..1: how much of ``expected`` a transcript kept, ignoring vowels, spaces and punctuation (1 - CER)."""
+    a, b = _comparable(expected), _comparable(heard)
+    if not a:
+        return 1.0 if not b else 0.0
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        previous, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (x != y))
+    return max(0.0, 1 - row[-1] / len(a))

@@ -1,0 +1,102 @@
+from functools import lru_cache
+
+import pytest
+
+from hamava.download import G2P_PATH
+from hamava.fa import prepare, similarity
+from hamava.fa.diacritics import align, match_words, vocalize
+from hamava.fa.g2p import G2P
+from hamava.fa.normalize import normalize
+from hamava.fa.numbers import cardinal, decimal, ordinal
+
+
+@pytest.mark.parametrize(
+    ("value", "spoken"),
+    [(0, "صفر"), (21, "بیست و یک"), (1000, "هزار"), (1405, "هزار و چهارصد و پنج"), (2_500_000, "دو میلیون و پانصد هزار")],
+)
+def test_cardinal(value, spoken):
+    assert cardinal(value) == spoken
+
+
+def test_ordinal_and_decimal():
+    assert ordinal(3) == "سوم"
+    assert ordinal(23) == "بیست و سوم"
+    assert decimal("3", "14") == "سه و چهارده صدم"
+    assert decimal("0", "5") == "پنج دهم"
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("كتاب علي", "کتاب علی"),
+        ("می روم", "می‌روم"),
+        ("کتاب ها", "کتاب‌ها"),
+        ("۲۵٪ تخفیف", "بیست و پنج درصد تخفیف"),
+        ("ساعت ۱۴:۳۰", "ساعت چهارده و سی دقیقه"),
+        ("۱۴۰۵/۱۰/۰۲", "دومِ دیِ هزار و چهارصد و پنج"),
+        ("۲,۵۰۰ تومان", "دو هزار و پانصد تومان"),
+        ("$20", "بیست دلار"),
+        ("۵ کتاب", "پنج کتاب"),
+        ("۵م", "پنجم"),
+        ("۱۰-۱۲ نفر", "ده تا دوازده نفر"),
+        ("دما -۵ است", "دما منفی پنج است"),
+        ("کارت H100 و MP3", "کارت H100 و MP3"),
+        ("سلام [pause:0.8] ۲", "سلام [pause:0.8] دو"),
+        ("خوبی?", "خوبی؟"),
+    ],
+)
+def test_normalize(written, spoken):
+    assert normalize(written) == spoken
+
+
+def test_alignment():
+    assert vocalize("کتاب", "ketAb-e", True) == "کِتابِ"
+    assert vocalize("کتاب", "ketAb-e", False) == "کتابِ"
+    assert vocalize("خانه", "xAne-ye", False) == "خانه‌ی"
+    assert vocalize("گِل", "gol", True) == "گِل"  # the writer's marks win
+    assert align("کتاب", "miz") is None
+    assert match_words(["نیم", "روز"], ["nim", "xx", "ruz"]) == ["nim", "ruz"]
+
+
+def test_english_and_off_are_untouched():
+    text = "It costs $5, at 10:30."
+    assert prepare(text, "full") == text
+    assert prepare("۵ کتاب", "off") == "۵ کتاب"
+
+
+def test_lexicon():
+    assert prepare("مدل Zyphra و هوش", "normalize", {"Zyphra": "زایفرا", "هو": "x"}) == "مدل زایفرا و هوش"
+
+
+def test_similarity():
+    assert similarity("کتابِ من", "كتاب من.") == 1
+    assert similarity("سلام", "") == 0
+    assert similarity("abcd", "abxd") == 0.75
+
+
+@lru_cache
+def model():
+    if not G2P_PATH.exists():
+        pytest.skip("python -m hamava.download g2p")
+    return G2P(G2P_PATH)
+
+
+# The reference outputs of transformers' T5ForConditionalGeneration with 4 beams.
+@pytest.mark.parametrize(
+    ("text", "phonemes"),
+    [
+        ("کتاب من روی میز است", "ketAb-e man ru-ye miz ?ast"),
+        ("نشست سران سیاسی کشورها به خوبی پیش رفت", "neSast-e sarAn-e siyAsi-ye keSvarhA be xubi piS raft"),
+        ("کرم خاکی در گل باغچه زندگی می‌کند", "kerm-e xAki dar gol-e bAqCe zendegi mikonad"),
+        ("او از بزرگواری و کرم خداوند سخن گفت", "?u ?az bozorgvAri va karam-e xodAvand soxan goft"),
+    ],
+)
+def test_g2p_matches_the_reference(text, phonemes):
+    assert model()(text) == phonemes
+
+
+def test_levels():
+    text = "[laughs] کرم خاکی در خانه ما بود."
+    assert prepare(text, "ezafe", {}, model()) == "[laughs] کرمِ خاکی در خانه‌ی ما بود."
+    assert prepare(text, "smart", {}, model()) == "[laughs] کِرمِ خاکی در خانه‌ی ما بود."
+    assert "خاکی دَر" in prepare(text, "full", {}, model())

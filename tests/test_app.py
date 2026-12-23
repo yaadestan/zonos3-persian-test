@@ -1,0 +1,142 @@
+import base64
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from hamava import app as studio
+from hamava import backends, benchmark, config, hardware
+from tools import add_benchmark
+
+PCM = b"\x01\x00" * 4410
+CLIP = base64.b64encode(b"clip").decode()
+
+
+def sse(*events):
+    return "".join(f"data: {json.dumps(e)}\n\n" for e in events) + "data: [DONE]\n\n"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    for name in ("SETTINGS", "LEXICON", "OUTPUTS", "DATA"):
+        monkeypatch.setattr(config, name, tmp_path / name.lower())
+    monkeypatch.setattr(config, "_dotenv", lambda: {"HAMAVA_AUTO_DOWNLOAD": "off", "HAMAVA_BACKEND": "space"})
+    for variable in config._ENV.values():
+        monkeypatch.delenv(variable, raising=False)
+    with TestClient(studio.app, base_url="http://localhost") as test:
+        yield test
+
+
+def serve(monkeypatch, handler):
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        return handler(request)
+
+    studio.app.state.client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    return seen
+
+
+def test_space_speech(client, monkeypatch):
+    audio = {"choices": [{"delta": {"audio": {"data": base64.b64encode(PCM).decode()}}}]}
+    end = {"choices": [{"delta": {}, "finish_reason": "stop"}]}
+    seen = serve(monkeypatch, lambda r: httpx.Response(200, text=": waiting\n\n" + sse(audio, audio, end)))
+    client.post("/api/settings", json={"hf_token": "hf_test"})
+    answer = client.post(
+        "/api/speech", json={"text": "۵ کتاب", "level": "normalize", "clips": [{"data": CLIP}], "tag_cfg": 2, "seed": 3}
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["text"] == "پنج کتاب"
+    body = json.loads(seen[0].content)
+    options = body["stage_params"]["preprocessing"]
+    assert options["task"] == "tts" and options["tag_cfg"] == 2 and options["references"][0]["data"] == CLIP
+    assert body["seed"] == 3 and "reference_cfg" not in options
+    assert seen[0].headers["authorization"] == "Bearer hf_test"
+    saved = client.get(answer.json()["url"])
+    assert saved.content[:4] == b"RIFF" and len(saved.content) == 44 + 2 * len(PCM)
+
+
+def test_errors_reach_the_user(client, monkeypatch):
+    serve(monkeypatch, lambda r: httpx.Response(429, json={"error": {"message": "quota"}}))
+    answer = client.post("/api/speech", json={"text": "hi"})
+    assert answer.status_code == 502 and answer.json() == {"error": "quota"}
+    serve(monkeypatch, lambda r: httpx.Response(200, text=sse({"choices": [{"delta": {"content": "x"}}]})))
+    assert "cut off" in client.post("/api/chat", json={"messages": []}).json()["error"]
+
+
+def test_server_backend(client, monkeypatch):
+    def handler(request):
+        if request.url.path.endswith("transcriptions"):
+            return httpx.Response(200, json={"text": "سلام دنیا"})
+        return httpx.Response(200, content=backends.wav(PCM))
+
+    seen = serve(monkeypatch, handler)
+    client.post("/api/settings", json={"backend": "server", "server_url": "http://gpu:8000/v1"})
+    clips = [{"data": CLIP, "speaker": 1}, {"data": CLIP, "speaker": 2, "text": "b"}]
+    assert client.post("/api/speech", json={"text": "[speaker:1] hi", "clips": clips}).status_code == 200
+    body = json.loads(seen[0].content)
+    assert str(seen[0].url) == "http://gpu:8000/v1/audio/speech"
+    assert body["references"] == [{"audio": CLIP}, {"audio": CLIP, "text": "b"}] and body["stream"] is False
+    heard = client.post("/api/transcribe", json={"audio": CLIP, "expected": "سلام دنیا"}).json()
+    assert heard == {"text": "سلام دنیا", "similarity": 1}
+    assert client.post("/api/sound", json={"prompt": "rain"}).status_code == 200
+
+
+def test_sound_needs_a_server(client):
+    assert client.post("/api/sound", json={"prompt": "rain"}).status_code == 400
+
+
+def test_secrets_and_other_sites(client):
+    client.post("/api/settings", json={"hf_token": "hf_secret"})
+    assert "hf_secret" not in client.get("/api/state").text
+    assert client.get("/api/state", headers={"origin": "http://evil.test"}).status_code == 403
+    assert client.get("/api/state", headers={"host": "evil.test"}).status_code == 403
+    assert client.get("/outputs/..%2Fsettings").status_code == 404
+
+
+def test_token_goes_only_to_the_space():
+    assert backends.Space("hf_x", "https://example.com").headers == {}
+
+
+def machine(**changes):
+    return {"os": "Windows 11", "cpu": "Test CPU", "threads": 16, "ram_gb": 31.7, "gpus": []} | changes
+
+
+def test_plan():
+    h100 = {"name": "NVIDIA H100", "vram_gb": 79.6, "compute": "9.0"}
+    assert hardware.plan(machine(), 100)["mode"] == "local"
+    assert hardware.plan(machine(), 20)["reason"] == "planDisk"
+    assert hardware.plan(machine(), 20, already_gb=30)["mode"] == "local"
+    assert hardware.plan(machine(ram_gb=7.8), 100)["reason"] == "planRam"
+    linux = hardware.plan(machine(os="Linux 6", gpus=[h100]), 100)
+    assert linux["mode"] == "server" and "--precision q8" in linux["command"]
+
+
+def report(**changes):
+    result = {"speech_s": 60, "audio_s": 4, "rtf": 15, "transcribe_s": 30, "match": 0.97}
+    return {
+        "hamava": "0.1.0", "date": "2026-12-23", "backend": "local", "hardware": machine(gpus=[{"name": "T600", "vram_gb": 4, "compute": "7.5"}]),
+        "results": {"fa": result, "en": result},
+    } | changes  # fmt: skip
+
+
+def test_shared_benchmark():
+    from urllib.parse import parse_qs, urlsplit
+
+    url = benchmark.issue_url(report(), "someone/hamava")
+    body = parse_qs(urlsplit(url).query)["body"][0]
+    entry = add_benchmark.parse(body)
+    assert entry["hardware"]["cpu"] == "Test CPU"
+    row = add_benchmark.table([entry | {"user": "someone"}]).splitlines()[-1]
+    assert "T600 (4 GB)" in row and "15 / 15" in row and "97% / 97%" in row
+
+
+def test_hostile_benchmark():
+    bad = report(hardware=machine(cpu="x | <img src=x> [a](http://evil)"))
+    cpu = add_benchmark.parse(f"```json\n{json.dumps(bad)}\n```")["hardware"]["cpu"]
+    assert not set("|<>[]:`") & set(cpu)
+    for changes in ({"backend": "space"}, {"date": "x"}, {"results": {"fa": {}, "en": {}}}):
+        with pytest.raises((ValueError, KeyError)):
+            add_benchmark.parse(f"```json\n{json.dumps(report(**changes))}\n```")

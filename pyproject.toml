@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 130
+extend-exclude = ["hamava/local/space"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

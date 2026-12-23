@@ -1,0 +1,41 @@
+name: Add a shared benchmark
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: benchmarks
+
+jobs:
+  add:
+    if: startsWith(github.event.issue.title, '[benchmark]')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Read the issue and write the table
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+        run: python3 tools/add_benchmark.py
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add benchmarks/results.json README.md README.en.md
+          git diff --cached --quiet || git commit -m "Add the benchmark of issue #$ISSUE_NUMBER"
+          git push
+          gh issue close "$ISSUE_NUMBER" --comment "Added to the README. Thank you! / به جدول README اضافه شد. سپاس!"
+      - name: Explain a failure
+        if: failure()
+        run: gh issue comment "$ISSUE_NUMBER" --body "This result could not be added; the details are in the Actions log."
