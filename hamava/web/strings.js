@@ -78,8 +78,8 @@ export const STRINGS = {
 };
 
 // [text, voice description, advanced settings, name on the button]
-const STORY = "[warm, gentle] یکی بود، یکی نبود. [pause:0.7] غیر از خدای مهربان، هیچ‌کس نبود. [pause:0.8] [soft chuckle] در یک روستای کوچک، پیرزنی بود که یک خانه‌ی نُقلی داشت. [pause:0.6] [whispering, mysterious] یک شبِ سرد، باد می‌آمد و باران می‌بارید... [gasps] که ناگهان، تَق تَق تَق! در زدند! [pause:0.7] [curious] پیرزن گفت: کیه، کیه در می‌زنه؟ [pause:0.5] [tiny, trembling voice] منم، گنجشکِ کوچولو. خیس شدم، سردمه! [pause:0.6] [tender, loving] پیرزن گفت: الهی قربونت برم، بیا تو عزیزم. [laughs warmly]";
-const GRANDMOTHER = "An elderly Iranian grandmother, about seventy-five, telling a bedtime story to her grandchildren in Persian. Warm, soft, slightly raspy and aged voice, slow and expressive, full of love. Close miked in a quiet room.";
+const STORY = "[warm] بیا عزیزم، بیا بشین پیش خودم. [pause:0.5] یه چیزی برات تعریف کنم، مالِ وقتیه که خودم هم‌سن تو بودم. [pause:0.7] یه شب زمستون بود، برف تا زانو نشسته بود. [pause:0.4] همهْ خواب بودن، که یهو... [gasps] یکی محکم زد به در! [pause:0.6] [quietly, worried] مادرم یواش گفت: این وقت شب، کی می‌تونه باشه؟ [pause:0.6] [surprised] در رو که باز کردیم، دیدیم یه بچه‌گربه‌ی کوچولو، خیسِ خیس، داره می‌لرزه! [pause:0.5] [laughs warmly] الهی بمیرم! آوردیمش کنار بخاری، یه کاسهْ شیر هم گذاشتیم جلوش. [pause:0.5] [tender] از اون شب به بعد، دیگه مالِ خودمون بود.";
+const GRANDMOTHER = "A seventy-eight-year-old Iranian woman speaking casual, modern, everyday Tehrani Persian. Low-pitched, husky, slightly hoarse voice that has clearly aged. Unhurried and intimate, as if chatting with family in her living room.";
 
 export const EXAMPLES = [
   ["سلام! به هم‌آوا خوش آمدید. امروز هوا خیلی خوب است.", ""],
@@ -87,7 +87,7 @@ export const EXAMPLES = [
   ["کرم خاکی در گل باغچه زندگی می‌کند، اما گل سرخ در گلدان است.", ""],
   ["[laughs] باورم نمی‌شود! [sighs] بالاخره تمام شد.", "A cheerful young woman, close to the microphone"],
   ["بنی‌آدم اعضای یک پیکرند، که در آفرینش ز یک گوهرند.", "A warm, slow, deep-voiced elderly male storyteller"],
-  [STORY, GRANDMOTHER, { pauses: true, instruction_cfg: 1.8, tag_cfg: 1.5, temperature: 0.7 }, "👵 قصهٔ مادربزرگ"],
+  [STORY, GRANDMOTHER, { pauses: true, instruction_cfg: 1.8, tag_cfg: 1.3 }, "👵 خاطرهٔ مادربزرگ"],
   ["Hello! This is ZONOS3-Small, and this studio speaks both English and Persian.", ""],
   ["[whispering] The map ends here. [pause:0.8] Beyond that ridge, we find our own way.", "Whispering, close to the mic"],
 ];

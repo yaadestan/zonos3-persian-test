@@ -10,8 +10,12 @@ from functools import cache
 
 ZWNJ = "\u200c"
 FATHA, KASRA, DAMMA, SHADDA, HAMZA = "\u064e", "\u0650", "\u064f", "\u0651", "\u0654"
+TANVIN = "\u064b"
 MARKS = set("\u064b\u064c\u064d\u0652\u0670") | {FATHA, KASRA, DAMMA, SHADDA, HAMZA}
+NO_EZAFE_BEFORE = {"را", "رو", "یه", "که", "و", "است", "بود", "نبود", "شد", "نشد", "هست", "نیست"}
+NO_EZAFE_AFTER = {"بود", "نبود", "است", "هست", "نیست", "شد", "نشد", "گفت", "رفت", "داشت"}
 VOWEL = {"a": FATHA, "e": KASRA, "o": DAMMA}
+CARRIED = "<"
 MAX_COST = 1.5  # a word whose alignment costs more is left alone
 
 _SAME = {
@@ -26,8 +30,10 @@ def _options(word: str, i: int) -> list[tuple[str, float]]:
     c = word[i]
     last = i + 1 == len(word) or word[i + 1] == ZWNJ
     options = [(p, 0.0) for p, letters in _SAME.items() if c in letters]
-    if c == ZWNJ:
+    if c in (ZWNJ, TANVIN):
         return [("", 0.0)]
+    if c == "ا" and word[i + 1 : i + 2] == TANVIN:
+        return [("an", 0.0)]
     if c == "آ":
         options.append(("?A", 0.0))
     elif c == "ا":
@@ -61,15 +67,24 @@ def align(word: str, phonemes: str) -> list[str] | None:
             end = j + len(sound)
             shadda = SHADDA if len(sound) == 2 and sound[0] == sound[1] else ""
             rest, marks = best(i + 1, end)
-            result = min(result, (cost + rest, (shadda, *marks)), key=lambda r: r[0])
-            if end < len(phonemes) and phonemes[end] in VOWEL and word[i] != ZWNJ:
+            # A final ه or a و that is itself the vowel: the mark goes on the letter before it (خانِه، خُوش).
+            carried = CARRIED + VOWEL[sound] if sound in VOWEL and i else ""
+            result = min(result, (cost + rest, (carried or shadda, *marks)), key=lambda r: r[0])
+            if end < len(phonemes) and phonemes[end] in VOWEL and word[i] not in (ZWNJ, TANVIN) and sound not in VOWEL:
                 rest, marks = best(i + 1, end + 1)
                 total = 0.05 + cost + rest
                 result = min(result, (total, (shadda + VOWEL[phonemes[end]], *marks)), key=lambda r: r[0])
         return result
 
     cost, marks = best(0, 0)
-    return list(marks) if cost <= MAX_COST else None
+    if cost > MAX_COST:
+        return None
+    marks = list(marks)
+    for i, mark in enumerate(marks):
+        if mark.startswith(CARRIED):
+            marks[i] = ""
+            marks[i - 1] += mark[1:]
+    return marks
 
 
 def split_ezafe(phonemes: str, word: str = "") -> tuple[str, str]:
@@ -78,6 +93,8 @@ def split_ezafe(phonemes: str, word: str = "") -> tuple[str, str]:
     for suffix in ("-ye", "-e"):
         if phonemes.endswith(suffix):
             return phonemes[: -len(suffix)].replace("-", ""), suffix[1:]
+    if len(word) > 1 and phonemes.endswith("e") and word[-1] not in "هاآوی" and word[-1] not in MARKS:
+        return phonemes[:-1].replace("-", ""), "e"  # شعر as Se?re: an ezafe without its hyphen
     return phonemes.replace("-", ""), ""
 
 
@@ -92,9 +109,14 @@ def add_ezafe(word: str, stem: str, ezafe: str) -> str:
     return word + KASRA
 
 
-def vocalize(word: str, phonemes: str, vowels: bool) -> str:
-    if word == "و" or any(c in MARKS for c in word):
-        return word  # «و» is o or va, as the voice likes; and the writer's own marks win
+def ezafe_fits(word: str, following: str) -> bool:
+    """False where Persian grammar rules an ezafe out, whatever the G2P model says."""
+    return not (word in NO_EZAFE_AFTER or following in NO_EZAFE_BEFORE or following.startswith(("می" + ZWNJ, "نمی" + ZWNJ)))
+
+
+def vocalize(word: str, phonemes: str, vowels: bool, following: str = "") -> str:
+    if word in ("و", "تو") or any(c in MARKS and c != TANVIN for c in word):
+        return word  # «و» is o or va, «تو» is to or tu; and the writer's own marks win
     stem, ezafe = split_ezafe(phonemes, word)
     # کتاب‌های: the final ی is the ezafe's own glide.
     glide = "y" if ezafe == "ye" and word[-1] == "ی" and not stem.endswith("i") else ""
@@ -102,7 +124,7 @@ def vocalize(word: str, phonemes: str, vowels: bool) -> str:
     if marks is None:
         return word
     out = "".join(c + m for c, m in zip(word, marks)) if vowels else word
-    return add_ezafe(out, stem, ezafe)
+    return add_ezafe(out, stem, ezafe) if ezafe_fits(word, following) else out
 
 
 def match_words(words: list[str], spoken: list[str]) -> list[str | None]:
@@ -120,7 +142,7 @@ def match_words(words: list[str], spoken: list[str]) -> list[str | None]:
             joined = "".join(p.replace("-", "") for p in spoken[j : j + size - 1]) + spoken[j + size - 1]
             stem, ezafe = split_ezafe(joined, words[i])
             glide = "y" if ezafe == "ye" and words[i][-1] == "ی" and not stem.endswith("i") else ""
-            bare = "".join(c for c in words[i] if c not in MARKS)
+            bare = "".join(c for c in words[i] if c not in MARKS or c == TANVIN)
             if align(bare, stem + glide) is not None:
                 score, rest = best(i + 1, j + size)
                 result = max(result, (score + 10 - size, (joined, *rest)), key=lambda r: r[0])

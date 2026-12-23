@@ -99,10 +99,10 @@ def _vocalize_phrase(phrase: str, level: str, g2p: Callable[[str], str]) -> str:
             spoken = match_words(words, g2p(" ".join(words)).split())
         except ValueError:
             spoken = [None] * len(words)
-        for match, phonemes in zip(group, spoken):
+        for match, phonemes, following in zip(group, spoken, [*words[1:], ""]):
             out.append(phrase[end : match.start()])
             vowels = level == "full" or (level == "smart" and _bare(match[0]) in HOMOGRAPHS)
-            out.append(match[0] if phonemes is None else vocalize(match[0], phonemes, vowels))
+            out.append(match[0] if phonemes is None else vocalize(match[0], phonemes, vowels, following))
             end = match.end()
     return "".join(out) + phrase[end:]
 

@@ -58,6 +58,25 @@ def test_alignment():
     assert match_words(["نیم", "روز"], ["nim", "xx", "ruz"]) == ["nim", "ruz"]
 
 
+@pytest.mark.parametrize(
+    ("word", "phonemes", "following", "full"),
+    [
+        ("باغچه", "bAqCe", "", "باغچِه"),
+        ("بچه‌ها", "baCCehA", "", "بَچِّه‌ها"),
+        ("به", "be", "", "بِه"),
+        ("خوش", "xoS", "", "خُوش"),
+        ("لطفاً", "lotfan", "", "لُطفاً"),
+        ("شعر", "Se?re", "حافظ", "شِعرِ"),
+        ("خانه", "xAne-ye", "ما", "خانِه‌ی"),
+        ("باد", "bAd-e", "می‌آمد", "باد"),
+        ("کبود", "kabud-e", "یه", "کَبود"),
+        ("نبود", "nabud-e", "زیر", "نَبود"),
+    ],
+)
+def test_full_vowels(word, phonemes, following, full):
+    assert vocalize(word, phonemes, True, following) == full
+
+
 def test_english_and_off_are_untouched():
     text = "It costs $5, at 10:30."
     assert prepare(text, "full") == text

@@ -54,7 +54,10 @@ class ModelDownload:
 
     def stop(self) -> None:
         if self.running:
-            self.process.terminate()
+            if sys.platform == "win32":  # with the pip it may be running
+                subprocess.run(["taskkill", "/PID", str(self.process.pid), "/T", "/F"], capture_output=True)
+            else:
+                self.process.terminate()
             self.process.wait(10)
 
     def follow_settings(self) -> None:
