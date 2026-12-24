@@ -1,8 +1,8 @@
 {
  "notes": [
   [
-   "مدل‌های دیگر، جز Aava، همه از یک کلیپ ساختگیِ راوی تقلید کرده‌اند (در گفتگو، نفر دوم از کلیپ یک مادربزرگ)؛ پس جنس صدا را با ZONOS3 مقایسه نکنید، تلفظ و لحن را مقایسه کنید.",
-   "Except for Aava, the other models all copied one synthetic narrator clip (a grandmother's clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself."
+   "مدل‌های دیگر، جز Aava، همه از یک کلیپ ساختگیِ راوی تقلید کرده‌اند (در گفتگو، نفر دوم از یک کلیپ ساختگی دیگر)؛ پس جنس صدا را با ZONOS3 مقایسه نکنید، تلفظ و لحن را مقایسه کنید.",
+   "Except for Aava, the other models all copied one synthetic narrator clip (another synthetic clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself."
   ],
   [
    "از ZONOS3 بهترینِ چند برداشت آمده است و از بقیه همان برداشت اول (در متن‌های بلند، Aava جمله‌به‌جمله ساخته است). Aava فقط فارسی می‌خواند، پس نمونهٔ انگلیسی ندارد. تگ‌های احساس به زبان هر مدل برگردانده شده‌اند و اگر مدل تگ نداشته، حذف شده‌اند.",

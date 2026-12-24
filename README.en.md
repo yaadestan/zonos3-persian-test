@@ -49,7 +49,7 @@ Click a name to play it on the [samples page](https://yaadestan.github.io/zonos3
 | [Aava 3B](https://huggingface.co/KEYHAN-A/aava-tts-persian-3b) | Its own single voice | None | Apache-2.0 | – |
 | [Pokka](https://huggingface.co/bgub/pokka) | Cloned from the narrator clip | None | Apache-2.0 | – |
 
-- Except for Aava, the other models all copied one synthetic narrator clip (a grandmother's clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself.
+- Except for Aava, the other models all copied one synthetic narrator clip (another synthetic clip for the second speaker of the dialogue), so compare pronunciation and tone with ZONOS3, not the voice itself.
 - ZONOS3 shows the best of several takes, the others their first take (Aava reads long texts a few sentences at a time). Aava only speaks Persian, so it has no English sample. Emotion tags were rewritten in each model's own form, or removed where a model has none.
 - Whisper large-v3 computed the match for all of them, averaged over the samples. It checks words only, not tone or short vowels.
 
