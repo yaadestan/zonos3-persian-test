@@ -6,7 +6,7 @@
 
 استودیوی فارسی و انگلیسی برای [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small)، مدل صوتی متن‌باز Zyphra. متن را به گفتار تبدیل می‌کند، صدا را تقلید می‌کند، گفتار را می‌نویسد و ترجمه می‌کند، و برای فارسی کسرهٔ اضافه و اعراب را خودش می‌گذارد.
 
-[English](README.en.md) · [راهنمای کامل](docs/guide.fa.md)
+[English](README.en.md) · [راهنمای کامل](docs/guide.fa.md) · [تحقیق: ساخت TTS فارسی و انگلیسی سبک](docs/tts-research.fa.md)
 
 ## نمونه‌ها
 

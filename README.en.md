@@ -4,7 +4,7 @@
 
 A Persian and English studio for [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small), Zyphra's open audio-language model: speech, voice cloning, transcription, translation and questions about audio. For Persian it writes the missing ezafe and short vowels before the text reaches the model.
 
-[فارسی](README.md) · [Full guide (Persian)](docs/guide.fa.md)
+[فارسی](README.md) · [Full guide (Persian)](docs/guide.fa.md) · [Research: building a light Persian and English TTS (Persian)](docs/tts-research.fa.md)
 
 ## Samples
 
