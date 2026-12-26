@@ -14,7 +14,7 @@ const ICONS = {
   record: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4", stop: "M7 7h10v10H7z",
   preview: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", share: "M12 15V4M8 8l4-4 4 4M5 13v6h14v-6", keepVoice: "M7 4h10v16l-5-4-5 4z",
 };
-const alias = { versus: "lab", tokenSave: "key", make: "speak", compare: "lab", doTranscribe: "transcribe", doTranslate: "translate", ask: "chat", benchmark: "settings", keepGoing: "sound" };
+const alias = { versus: "lab", story: "dialogue", storyMake: "speak", tokenSave: "key", make: "speak", compare: "lab", doTranscribe: "transcribe", doTranslate: "translate", ask: "chat", benchmark: "settings", keepGoing: "sound" };
 
 export function icon(name, size = 20) {
   const path = ICONS[name] ?? ICONS[alias[name]];

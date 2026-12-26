@@ -152,6 +152,7 @@ class SpeechIn(PrepareIn):
 
 class PokkaIn(PrepareIn):
     clip: str = ""
+    clips: list[ClipIn] = []  # the voices of [speaker:n]
     temperature: float = Field(0.2, ge=0, le=1)
     pause: float = Field(0.11, ge=0, le=2)
     seed: int = Field(1, ge=0, le=2**31)
@@ -388,7 +389,8 @@ async def pokka_speech(body: PokkaIn):
     """The same text, spoken by Pokka on this computer. It gets the vowel marks, but not ZONOS3's pronunciation tags."""
     spoken = (await run_in_threadpool(_prepare, body.text, body.level)).strip()
     clip = _data(body.clip) if body.clip else ""
-    audio, timing = await run_in_threadpool(pokka.speak, spoken, clip, body.temperature, body.pause, body.seed)
+    cast = {c.speaker: _data(c.data) for c in body.clips}
+    audio, timing = await run_in_threadpool(pokka.speak, spoken, clip, body.temperature, body.pause, body.seed, cast)
     result = backends.Result(audio=await run_in_threadpool(level_wav, audio))
     return {"text": spoken, **timing, **_saved(result, "pokka")}
 

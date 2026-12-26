@@ -107,6 +107,10 @@ ZONOS3-Small has 61 billion parameters and its official engine needs an H100. It
 
 Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. Words with one usual reading come from a dictionary built from the open [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) data. Mistakes remain: open "Check and fix pronunciations", press the wrong word and choose the right reading, for this text or for good.
 
+### Stories with several characters
+
+In the Story tab, start each line with a character's name, such as “Wolf: I am very hungry!”. Pokka makes it on this computer's processor, and each character keeps one voice throughout. Three synthetic voices are included, and you can give 5 seconds of clean speech for your own. A sentence that drags on or is cut short is made again automatically.
+
 ### Compare with Pokka
 
 The Pokka tab also speaks the same text with [Pokka](https://huggingface.co/bgub/pokka), a small model (about 0.5 GB) that runs on the processor. It has no emotion tags or voice descriptions, and its tone is plainer. The tab installs it.

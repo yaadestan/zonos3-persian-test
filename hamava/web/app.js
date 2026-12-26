@@ -280,6 +280,34 @@ function machine() {
 }
 
 // ------------------------------------------------------------------------------------------------------------ tabs
+const VOICES = ["narrator", "grandmother", "worried", "wolf"];  // web/voices/*.mp3, all of them synthetic
+const STORY = [`راوی: پیرزن داشت برای خودش آواز می‌خوند، که یهو از پشت درخت، یکی پرید بیرون!
+گرگ: آهای پیرزن! وایسا ببینم! کجا داری می‌ری؟ من خیلی گشنمه، می‌خوام بخورمت!
+مادربزرگ (نگران): وای! آقا گرگه! تو که منو ترسوندی! ببین چقدر لاغرم!
+گرگ: راست می‌گی، خیلی لاغری. باشه، برو! ولی زود برگرد!`,
+`Narrator: The old woman was singing to herself, when somebody jumped out from behind a tree!
+Wolf: Hey, old woman! Where are you going? I am very hungry!
+Grandmother (worried): Oh! Mister Wolf! You scared me! Look how thin I am!`];
+
+// Pokka's install button, hidden once it is there.
+function pokkaSetup() {
+  const setup = resultBox();
+  let timer;
+  const show = (pokka) => {
+    setup.hidden = pokka.ready;
+    const install = el("button", { type: "button", onclick: async () => {
+      install.disabled = true;
+      try { show(await api("/api/pokka/install", {})); } catch (error) { setup.append(el("p", { className: "error", role: "alert" }, error.message)); }
+    } }, icon("download"), t("pokkaInstall"));
+    setup.replaceChildren(el("p", {}, t(pokka.running ? "pokkaInstalling" : "pokkaMissing")),
+      pokka.message ? el("small", { dir: "ltr" }, pokka.message) : "", pokka.running ? bars() : el("div", {}, install));
+    clearTimeout(timer);
+    if (pokka.running) timer = setTimeout(async () => show(await api("/api/pokka").catch(() => pokka)), 3000);
+  };
+  api("/api/pokka").then(show).catch(() => {});
+  return setup;
+}
+
 const TABS = {
   speak() {
     const text = area(EXAMPLES[0][0]), level = levelSelect(), description = el("input", { dir: "auto", placeholder: t("descriptionHint") });
@@ -419,23 +447,10 @@ const TABS = {
 
   versus() {
     const text = area(EXAMPLES[2][0]), level = levelSelect(), description = el("input", { dir: "auto", placeholder: t("descriptionHint") });
-    const source = audioSource(true), output = resultBox(), setup = resultBox();
+    const source = audioSource(true), output = resultBox(), setup = pokkaSetup();
     const temperature = el("input", { type: "number", min: 0, max: 1, step: 0.05, value: 0.2 });
     const pause = el("input", { type: "number", min: 0, max: 2, step: 0.01, value: 0.11 });
     const seed = el("input", { type: "number", min: 0, max: 2 ** 31, value: 1 });
-    let timer;
-    const show = (pokka) => {
-      setup.hidden = pokka.ready;
-      const install = el("button", { type: "button", onclick: async () => {
-        install.disabled = true;
-        try { show(await api("/api/pokka/install", {})); } catch (error) { setup.append(el("p", { className: "error", role: "alert" }, error.message)); }
-      } }, icon("download"), t("pokkaInstall"));
-      setup.replaceChildren(el("p", {}, t(pokka.running ? "pokkaInstalling" : "pokkaMissing")),
-        pokka.message ? el("small", { dir: "ltr" }, pokka.message) : "", pokka.running ? bars() : el("div", {}, install));
-      clearTimeout(timer);
-      if (pokka.running) timer = setTimeout(async () => show(await api("/api/pokka").catch(() => pokka)), 3000);
-    };
-    api("/api/pokka").then(show).catch(() => {});
     return [
       lead("versusLead"), setup, sheet("text", "transcribe", text, field("level", level, t("levelHint"))),
       sheet("voiceTitle", "record", source.node, field("description", description, t("versusDescription"))),
@@ -458,6 +473,48 @@ const TABS = {
             card.replaceChildren(el("strong", { dir: "ltr" }, name), el("p", { className: "error", role: "alert", dir: "auto" }, error.message));
           }
         }));
+      })),
+      output,
+    ];
+  },
+
+  story() {
+    const text = area(STORY[english ? 1 : 0]), level = levelSelect(), output = resultBox(), setup = pokkaSetup();
+    text.rows = 9;
+    level.value = "normalize";  // by ear, the marks that help ZONOS3 spoil words that Pokka knows without them
+    const rows = el("div", { className: "result" });
+    const add = (name, voice) => {
+      const own = audioSource(), names = el("input", { dir: "auto", value: name });
+      const pick = select([...VOICES.map((v) => [v, t(v)]), ["", t("ownVoice")]], voice);
+      const box = el("div", { className: "row" }, field("characterName", names), field("voiceTitle", pick), own.node,
+        el("button", { type: "button", className: "quiet", onclick: () => box.remove() }, t("remove")));
+      own.node.hidden = Boolean(voice);
+      pick.onchange = () => { own.node.hidden = Boolean(pick.value); };
+      box.character = {
+        name: () => names.value.trim(),
+        clip: async () => pick.value ? toBase64(await (await fetch(`voices/${pick.value}.mp3`)).blob()) : required(own),
+      };
+      rows.append(box);
+    };
+    VOICES.forEach((v) => add(t(v), v));
+    return [
+      lead("storyLead"), setup, sheet("storyText", "transcribe", text, el("small", {}, t("storyTextHint")), field("level", level, t("storyLevel"))),
+      sheet("storyCast", "record", rows, el("small", {}, t("storyCastHint")), el("div", {}, el("button", { type: "button", className: "quiet", onclick: () => add("", "") }, t("addCharacter")))),
+      el("div", {}, runner("storyMake", output, async () => {
+        const cast = [...rows.children].map((row) => row.character), used = new Set();
+        const lines = text.value.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+          const colon = line.indexOf(":"), name = line.slice(0, Math.max(colon, 0)).trim();
+          // "Wolf (angry)" without a voice of its own is read by "Wolf".
+          const find = (wanted) => wanted ? cast.findIndex((c) => c.name() === wanted) : -1, own = find(name);
+          const who = own >= 0 ? own : find(name.replace(/\s*\([^)]*\)$/, ""));
+          used.add(Math.max(who, 0));
+          return `[speaker:${Math.max(who, 0) + 1}] ${who < 0 ? line : line.slice(colon + 1).trim()}`;
+        });
+        if (!lines.length || !cast.length) throw new Error(t("noText"));
+        const clips = await Promise.all([...used].map(async (k) => ({ data: await cast[k].clip(), speaker: k + 1 })));
+        const answer = await api("/api/pokka/speech", { text: lines.join("\n"), level: level.value, clips, temperature: 0.3 });
+        return [...player(answer), el("small", {}, `${t("madeIn")} ${answer.elapsed} ${t("seconds")}`),
+          ...answer.text.split("\n").map((line) => el("p", { className: "spoken", dir: "auto" }, line.replace(/^\[speaker:(\d+)\]\s*/, (_, k) => `${cast[k - 1].name()}: `)))];
       })),
       output,
     ];
@@ -594,6 +651,7 @@ function showQuota() {
   rail.replaceChildren(...(scarce ? [meter(`quota_${scarce}`, quota[scarce], true)] : []));
   const again = el("button", { type: "button", className: "quiet", onclick: async () => { again.disabled = true; await readQuota(); } }, t("quotaRead"));
   quotaBox.hidden = !quota || quota.reason === "noToken";
+  if (quotaBox.hidden) return;
   quotaBox.replaceChildren(el("strong", {}, t("quotaTitle")),
     ...(quota?.reason ? [el("p", {}, t(`quota_${quota.reason}`))] : limits.map((k) => meter(`quota_${k}`, quota[k]))), el("div", {}, again));
 }

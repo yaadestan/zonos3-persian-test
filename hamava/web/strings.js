@@ -1,7 +1,7 @@
 // Every text of the page: [Persian, English].
 export const STRINGS = {
   title: ["هم‌آوا", "HamAva"],
-  speak: ["متن به گفتار", "Speech"], dialogue: ["گفتگو", "Dialogue"], lab: ["مقایسهٔ اعراب", "Vowel test"], versus: ["مقایسه با Pokka", "Compare with Pokka"],
+  speak: ["متن به گفتار", "Speech"], dialogue: ["گفتگو", "Dialogue"], lab: ["مقایسهٔ اعراب", "Vowel test"], versus: ["مقایسه با Pokka", "Compare with Pokka"], story: ["قصه", "Story"],
   transcribe: ["گفتار به متن", "Transcribe"], translate: ["ترجمه", "Translate"], chat: ["پرسش از صدا", "Ask"],
   sound: ["ساخت صدا", "Sounds"], lexicon: ["تلفظ‌ها", "Pronunciations"], settings: ["تنظیمات", "Settings"],
 
@@ -54,6 +54,12 @@ export const STRINGS = {
   pokkaHint: ["Pokka برچسب لحن ندارد و لحن را از فایل صدا می‌گیرد: ۳ تا ۵ ثانیه صدای خودمانی و بااحساس بدهید. دمای بیشتر خواندن را متنوع‌تر و کمی بی‌ثبات‌تر می‌کند.", "Pokka has no tone tags and takes its delivery from the clip: give it 3 to 5 seconds of casual, lively speech. A higher temperature varies the reading more and is less steady."],
   pokkaMissing: ["Pokka هنوز نصب نیست (حدود ۰٫۵ گیگابایت).", "Pokka is not installed yet (about 0.5 GB)."], pokkaInstall: ["نصب Pokka", "Install Pokka"],
   pokkaInstalling: ["در حال نصب Pokka…", "Installing Pokka…"], madeIn: ["زمان ساخت:", "Made in"],
+  storyLead: ["یک قصه با چند شخصیت، با مدل Pokka و روی همین کامپیوتر: بدون سهمیه و بدون اینترنت. هر شخصیت از اول تا آخر یک صدا دارد.", "A story with several characters, made by Pokka on this computer: no quota and no internet. Each character keeps one voice throughout."],
+  storyText: ["متن قصه", "The story"], storyTextHint: ["هر خط را با نام شخصیت و دونقطه شروع کنید. خط بدون نام را راوی (شخصیت اول) می‌خواند. اگر کلمه‌ای غلط خوانده شد، املا یا کلمهٔ دیگری را امتحان کنید.", "Start each line with a character's name and a colon. The first character reads the lines without a name. If a word comes out wrong, try another spelling or another word."],
+  storyLevel: ["Pokka بیشتر کلمه‌ها را بدون اعراب بهتر می‌خواند. اعرابی که خودتان بگذارید حفظ می‌شود.", "Pokka reads most words better without vowel marks. The marks you write yourself are kept."],
+  storyCast: ["شخصیت‌ها", "Characters"], storyCastHint: ["برای صدای دلخواه، ۵ ثانیه صدای تمیز و بی‌نویز بدهید: Pokka نویز را هم تقلید می‌کند. لحن هم از همان صدا می‌آید، پس برای هر حالت یک شخصیت جدا بسازید، مثل «گرگ (عصبانی)».", "For a voice of your own, give 5 seconds of clean speech: Pokka copies noise too. The tone comes from that clip as well, so add a character for each mood, such as “Wolf (angry)”."],
+  characterName: ["نام", "Name"], addCharacter: ["شخصیت جدید", "Add a character"], storyMake: ["ساخت قصه", "Make the story"], ownVoice: ["صدای خودم (فایل یا ضبط)", "My own (file or recording)"],
+  narrator: ["راوی", "Narrator"], grandmother: ["مادربزرگ", "Grandmother"], worried: ["مادربزرگ (نگران)", "Grandmother (worried)"], wolf: ["گرگ", "Wolf"],
   compare: ["مقایسه", "Compare"], heard: ["متن شنیده‌شده", "Heard"], match: ["شباهت", "Match"],
 
   audio: ["صدا", "Audio"], file: ["انتخاب فایل", "File"], record: ["ضبط با میکروفون", "Record"], stop: ["پایان ضبط", "Stop"],

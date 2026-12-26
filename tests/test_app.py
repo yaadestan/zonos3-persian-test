@@ -182,23 +182,82 @@ def test_hostile_benchmark():
             add_benchmark.parse(f"```json\n{json.dumps(report(**changes))}\n```")
 
 
-def test_pokka_reads_the_marked_text_without_tags(client, monkeypatch):
-    assert client.post("/api/pokka/speech", json={"text": "سلام"}).status_code == 502  # not installed
+class FakePokka:
+    """Says every sentence at a natural pace, but the takes with a seed in ``slow`` drag on and those in ``hissing`` end in hiss."""
 
-    class Model:
-        said = []
+    slow: tuple = ()
+    hissing: tuple = ()
+    said: list = []
 
-        def generate(self, text, lang, **options):
-            self.said.append((text, lang, options["temp"], options["pause_seconds"]))
-            return pokka.np.zeros(2400, "f4") + 0.1, {"elapsed_s": 0.5}
+    def generate(self, text, lang, **options):
+        self.said.append((text, lang, options))
+        seconds = sum(c.isalnum() for c in text) / 12 * (5 if options["seed"] in self.slow else 1)
+        time = pokka.np.arange(int(seconds * 24000)) / 24000
+        sound = (0.1 + 0.09 * pokka.np.sin(2 * pokka.np.pi * 4 * time)).astype("f4")  # four syllables a second
+        if options["seed"] in self.hissing:
+            sound[len(sound) // 2 :] = 0.03
+        return sound, {"elapsed_s": 0.5}
 
+
+@pytest.fixture
+def fake_pokka(monkeypatch):
+    model = type("Model", (FakePokka,), {"said": []})
     monkeypatch.setattr(pokka, "ready", lambda: True)
-    monkeypatch.setattr(pokka, "_load", Model)
+    monkeypatch.setattr(pokka, "_load", model)
+    monkeypatch.setattr(pokka, "_voice", lambda _, clip: base64.b64decode(clip).decode())
+    return model
+
+
+def test_pokka_must_be_installed(client, monkeypatch):
+    monkeypatch.setattr(pokka, "ready", lambda: False)
+    assert client.post("/api/pokka/speech", json={"text": "سلام"}).status_code == 502
+
+
+def test_pokka_reads_the_marked_text_without_tags(client, fake_pokka):
     body = {"text": "[happy] این گُل ۲ تاست. [pause:0.5] Hello!", "level": "normalize"}
     answer = client.post("/api/pokka/speech", json=body)
     assert answer.status_code == 200, answer.text
-    assert Model.said == [("این گُل دو تاست.", "fa", 0.2, 0.11), ("Hello!", "en", 0.2, 0.11)]
-    assert answer.json()["seconds"] == 0.7
+    assert [(text, lang, o["temp"], o["pause_seconds"]) for text, lang, o in fake_pokka.said] == [
+        ("این گُل دو تاست.", "fa", 0.2, 0.11),
+        ("Hello!", "en", 0.2, 0.11),
+    ]
+    assert answer.json()["seconds"] > 1.5  # both sentences and the pause
+
+
+def test_pokka_makes_a_dragging_sentence_again(fake_pokka):
+    fake_pokka.slow = (1, 2)
+    pokka.speak("یک جملهٔ معمولی.", seed=1)
+    assert [o["seed"] for _, _, o in fake_pokka.said] == [1, 2, 3]
+
+
+def test_pokka_makes_a_sentence_that_ends_in_hiss_again(fake_pokka):
+    fake_pokka.hissing = (1,)
+    pokka.speak("یک جملهٔ معمولی که کمی بلندتر است.", seed=1)
+    assert [o["seed"] for _, _, o in fake_pokka.said] == [1, 2]
+
+
+def test_each_character_of_a_story_keeps_its_voice(client, fake_pokka):
+    text = "[speaker:1] سلام بچه‌ها. [speaker:2] من گرگم! [speaker:1] و گرگ رفت."
+    clips = [{"data": base64.b64encode(name).decode(), "speaker": n} for n, name in ((1, b"narrator"), (2, b"wolf"))]
+    answer = client.post("/api/pokka/speech", json={"text": text, "level": "off", "clips": clips})
+    assert answer.status_code == 200, answer.text
+    assert [(text, o["voice"]) for text, _, o in fake_pokka.said] == [
+        ("سلام بچه‌ها.", "narrator"),
+        ("من گرگم!", "wolf"),
+        ("و گرگ رفت.", "narrator"),
+    ]
+
+
+def test_the_characters_of_a_scene_share_a_room_and_the_narrator_stays_out():
+    noise = pokka.np.random.default_rng(0).standard_normal(48000).astype("f4") * 0.1
+    dull = pokka.np.convolve(noise, pokka.np.ones(6, "f4") / 6, "same")
+    silence = pokka.np.zeros(12000, "f4")
+    joined = pokka.one_room([(1, noise), (2, noise), (2, silence), (3, dull), (3, silence)])
+    narrator, bright, after, muffled = joined[:48000], joined[48000:96000], joined[96000:108000], joined[108000:156000]
+    assert pokka.np.allclose(narrator, noise, atol=1e-6)
+    assert abs(after).max() < 1e-6  # no echo is added
+    before = abs(pokka._tone(noise) - pokka._tone(dull)).max()
+    assert abs(pokka._tone(bright) - pokka._tone(muffled)).max() < before / 2
 
 
 def test_a_container_uses_only_the_processors_it_may(monkeypatch):
