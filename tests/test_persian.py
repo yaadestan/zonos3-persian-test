@@ -42,12 +42,46 @@ def test_ordinal_and_decimal():
         ("۵م", "پنجم"),
         ("۱۰-۱۲ نفر", "ده تا دوازده نفر"),
         ("دما -۵ است", "دما منفی پنج است"),
-        ("کارت H100 و MP3", "کارت H100 و MP3"),
+        ("کارت H100 و MP3", "کارت اِچ صد و اِم‌پی سه"),
         ("سلام [pause:0.8] ۲", "سلام [pause:0.8] دو"),
         ("خوبی?", "خوبی؟"),
     ],
 )
 def test_normalize(written, spoken):
+    assert normalize(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("مساحت a² و محیط 4a است", "مساحت اِی به توانِ دو و محیط چهار اِی است"),
+        ("اگر x² - 5x + 6 = 0 باشد", "اگر ایکس به توانِ دو منهای پنج ایکس به‌علاوه‌ی شش مساوی صفر باشد"),
+        (r"جواب $\frac{-b}{2a}$ است", "جواب منفی بی، تقسیم بر دو اِی است"),
+        ("2+3=5", "دو به‌علاوه‌ی سه مساوی پنج"),
+        ("log₂8 = 3", "لگاریتمِ هشت در پایه‌ی دو مساوی سه"),
+        ("آب H₂O", "آب اِچ دو اُ"),
+        ("۳/۴ راه", "سه چهارم راه"),
+        ("معدل ۱۸/۵", "معدل هجده و پنج دهم"),
+        ("کتاب (x) و روش A/B", "کتاب (x) و روش A/B"),
+        ("دو < سه", "دو < سه"),
+    ],
+)
+def test_formula(written, spoken):
+    assert normalize(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("لینک meeting توی Google Calendar", "لینک میتینگ توی گوگل کَلِندِر"),
+        ("فایل PDF", "فایل پی‌دی‌اِف"),
+        ("این appها", "این اَپ‌ها"),
+        ("گفت: I will call you tomorrow، و رفت", "گفت: I will call you tomorrow، و رفت"),
+        ("ایمیل a@b.com و سایت www.google.com", "ایمیل a@b.com و سایت www.google.com"),
+        ("برند Zyphra", "برند Zyphra"),
+    ],
+)
+def test_english(written, spoken):
     assert normalize(written) == spoken
 
 

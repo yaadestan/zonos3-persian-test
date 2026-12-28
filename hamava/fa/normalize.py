@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from .english import speak_english
+from .formula import speak_formulas
 from .numbers import cardinal, decimal, digits, ordinal
 
 ZWNJ = "\u200c"
@@ -110,7 +112,7 @@ def _plain(text: str) -> str:
     text = characters(text)
     for short, long in _ABBREVIATIONS.items():
         text = re.sub(rf"(?<![{LETTER}]){re.escape(short)}\.?(?![{LETTER}])", long, text)
-    text = _numbers(text)
+    text = speak_english(_numbers(speak_formulas(text)))
     text = _PREFIX.sub(rf"\1{ZWNJ}", text)
     text = _PLURAL.sub(rf"{ZWNJ}\1", text)
     text = re.sub(r"(?<=[\u0600-\u06ff]) ?\?", "؟", text)
