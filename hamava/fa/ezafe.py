@@ -19,7 +19,9 @@ from .normalize import MARKS, ZWNJ
 HEADS, THRESHOLD, MAX_TOKENS = 12, 0.5, 200
 TOKEN = re.compile(rf"[\w{MARKS}{ZWNJ}]+|[^\w\s]")
 # Said with an ezafe by themselves: a written mark would only disturb.
-_ALWAYS = {"توی", "روی", "برای", "جلوی"}
+_ALWAYS = {"توی", "روی", "برای"}
+# After these «در» is the door, not "in". The classifiers know the door only by its other spelling, «درب».
+_BEFORE_DOOR = {"جلوی", "پشت", "دم", "کنار"}
 _ALBERT = {
     "self.query": "attention.query", "self.key": "attention.key", "self.value": "attention.value", "mix": "attention.dense",
     "mix_norm": "attention.LayerNorm", "up": "ffn", "down": "ffn_output", "norm": "full_layer_layer_norm",
@@ -107,6 +109,7 @@ class Ezafe:
         for start in range(0, len(found), MAX_TOKENS):
             group = found[start : start + MAX_TOKENS]
             words = [re.sub(f"[{MARKS}]", "", m[0]) or m[0] for m in group]
+            words = ["درب" if w == "در" and before in _BEFORE_DOOR else w for before, w in zip(["", *words], words, strict=False)]
             chances = np.mean([tagger(words) for tagger in self.taggers], axis=0)
             out |= {m.start(): bool(c >= THRESHOLD) and w not in _ALWAYS for m, w, c in zip(group, words, chances, strict=True)}
         return out

@@ -194,3 +194,13 @@ def test_split_words():
 )
 def test_homographs_get_a_pronunciation_tag(text, tagged):
     assert pronounce(text) == tagged
+
+
+def test_a_door_is_not_the_preposition():
+    from hamava.fa.ezafe import Ezafe
+
+    asked, ezafe = [], Ezafe([])
+    ezafe.taggers = [lambda words: asked.append(words) or [0.0] * len(words)]
+    ezafe("جلوی در موسسه")
+    ezafe("او در خانه بود")
+    assert asked == [["جلوی", "درب", "موسسه"], ["او", "در", "خانه", "بود"]]
