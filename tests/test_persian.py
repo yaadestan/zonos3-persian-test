@@ -62,8 +62,10 @@ def test_normalize(written, spoken):
         ("آب H₂O", "آب اِچ دو اُ"),
         ("۳/۴ راه", "سه چهارم راه"),
         ("معدل ۱۸/۵", "معدل هجده و پنج دهم"),
-        ("کتاب (x) و روش A/B", "کتاب (x) و روش A/B"),
+        ("کتاب (x) و روش A/B", "کتاب (ایکس) و روش A/B"),
         ("دو < سه", "دو < سه"),
+        ("sin 30 و x", "سینوسِ سی و ایکس"),
+        ("معدل ۱۸/۷۵", "معدل هجده و هفتاد و پنج صدم"),
     ],
 )
 def test_formula(written, spoken):
@@ -155,6 +157,15 @@ def test_levels():
     assert prepare(text, "ezafe", {}, model()) == "[laughs] کرمِ خاکی در خانه‌ی ما بود."
     assert prepare(text, "smart", {}, model()) == "[laughs] کِرمِ خاکی در خانه‌ی ما بود."
     assert "خاکی دَر" in prepare(text, "full", {}, model())
+
+
+def test_the_ezafe_models_decide_over_the_vowel_model():
+    assert prepare("کرم خاکی", "ezafe", {}, model(), lambda text: {0: False}) == "کرم خاکی"
+    assert prepare("پیرمرد عصا به دست", "ezafe", {}, model(), lambda text: {0: True}).startswith("پیرمردِ عصا")
+
+
+def test_a_whole_english_sentence_stays_english():
+    assert normalize("سلام. Hello!") == "سلام. Hello!"
 
 
 def test_the_users_own_reading_still_gets_its_ezafe():

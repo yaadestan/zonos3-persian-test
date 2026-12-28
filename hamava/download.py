@@ -1,6 +1,7 @@
 """Resumable downloads from Hugging Face with the standard library.
 
 ``python -m hamava.download g2p``    the 33 MB Persian pronunciation model (setup does this)
+``python -m hamava.download ezafe``  two models that place the ezafe better (0.5 GB, optional)
 ``python -m hamava.download model``  ZONOS3-Small in 4-bit, about 40 GB, into models/ZONOS3-Small
 ``python -m hamava.download local``  the packages of the local engine, then the model (the studio does this by itself)
 ``python -m hamava.download pokka``  Pokka 1.0, a small speech model to compare with (0.5 GB), into models/pokka
@@ -27,6 +28,11 @@ from .config import MODELS, ROOT, hf_token, tls
 
 G2P_REPO = "mehdi-hf/persian-g2p-tiny"
 G2P_PATH = MODELS / "persian-g2p-tiny" / "model.safetensors"
+EZAFE_REPOS = {
+    "abreza/persian-ezafe-albert": MODELS / "persian-ezafe-albert",
+    "Nimruz/Persian-Ezafe-ParsBERT": MODELS / "persian-ezafe-parsbert",
+}
+EZAFE_FILES = ("tokenizer.json", "model.safetensors")
 SMALL_REPO = "Zyphra/ZONOS3-Small"
 SMALL_DIR = MODELS / "ZONOS3-Small"
 SMALL_FILES = ("config", "tokenizer", "manifest", "wave_encoder", "refcomp", "codec_decoder", "lm_dense", "lm_experts_nvfp4")
@@ -109,6 +115,20 @@ def g2p() -> None:
         fetch(G2P_REPO, tree(G2P_REPO)["model.safetensors"], G2P_PATH)
 
 
+def ezafe_ready() -> bool:
+    here = all((folder / name).exists() for folder in EZAFE_REPOS.values() for name in EZAFE_FILES)
+    return here and importlib.util.find_spec("tokenizers") is not None
+
+
+def ezafe() -> None:
+    if not importlib.util.find_spec("tokenizers"):
+        pip("tokenizers>=0.20")
+    for repo, folder in EZAFE_REPOS.items():
+        files = tree(repo)
+        for name in EZAFE_FILES:
+            fetch(repo, files[name], folder / name)
+
+
 def _lock(name: str = ".lock"):
     """One download of a model at a time: two would write the same file. The lock ends with the process."""
     MODELS.mkdir(parents=True, exist_ok=True)
@@ -187,7 +207,7 @@ def pokka() -> None:
 
 
 if __name__ == "__main__":
-    tasks = {"g2p": g2p, "model": model, "local": local, "pokka": pokka}
+    tasks = {"g2p": g2p, "ezafe": ezafe, "model": model, "local": local, "pokka": pokka}
     if len(sys.argv) != 2 or sys.argv[1] not in tasks:
         raise SystemExit(__doc__)
     tasks[sys.argv[1]]()

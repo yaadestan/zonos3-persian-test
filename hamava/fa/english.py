@@ -21,6 +21,8 @@ _GRAMMAR = set(
     "and or but for with my your this that".split()
 )
 
+_SENTENCE_START, _SENTENCE_END = re.compile(r"(?:^|[.!?؟…\n\]])\s*$"), re.compile(r"\s*(?:$|[.!?؟…\n\[])")
+
 
 @lru_cache(maxsize=1)
 def words() -> dict[str, str]:
@@ -38,7 +40,7 @@ def _word(word: str) -> str:
         return known[lower]
     if lower.endswith("s") and lower[:-1] in known:
         return known[lower[:-1]] + ZWNJ + "ها"
-    if word.isupper() and len(word) <= 5:
+    if len(word) == 1 or (word.isupper() and len(word) <= 5):
         return spell(word)
     return word
 
@@ -47,11 +49,16 @@ def _is_phrase(run: list[str]) -> bool:
     return len(run) > 2 and any(w.lower() in _GRAMMAR or "'" in w or "’" in w for w in run)
 
 
+def _is_sentence(match: re.Match) -> bool:
+    """English that is a whole sentence, such as "Hello!", and not a loan inside a Persian one."""
+    return bool(_SENTENCE_START.search(match.string[: match.start()]) and _SENTENCE_END.match(match.string, match.end()))
+
+
 def speak_english(text: str) -> str:
     """``text`` with its English words as Iranians say them; unknown words and whole phrases are left to the model."""
 
     def run(match: re.Match) -> str:
-        if _is_phrase(re.findall(_WORD, match[0])):
+        if _is_sentence(match) or _is_phrase(re.findall(_WORD, match[0])):
             return match[0]
         spoken = re.sub(_WORD, lambda m: _word(m[0]), match[0])
         return spoken + ZWNJ if spoken != match[0] and text.startswith("ها", match.end()) else spoken

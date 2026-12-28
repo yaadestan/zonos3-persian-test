@@ -173,7 +173,6 @@ search	سِرچ
 click	کِلیک
 scroll	اِسکرول
 block	بِلاک
-report	ریپورت
 cancel	کَنسِل
 off	آف
 on	آن
@@ -192,3 +191,12 @@ top	تاپ
 best	بِست
 nasa	ناسا
 covid	کووید
+scan	اِسکَن
+ielts	آیِلتس
+toefl	تافِل
+pin	پین
+sim	سیم
+vip	وی‌آی‌پی
+nacl	اِن‌اِی‌سی‌اِل
+html	اِچ‌تی‌اِم‌اِل
+ram	رَم

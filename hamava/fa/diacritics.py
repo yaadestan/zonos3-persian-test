@@ -139,20 +139,26 @@ def ezafe_fits(word: str, following: str) -> bool:
     return not (word in NO_EZAFE_AFTER or following in NO_EZAFE_BEFORE or following.startswith(("می" + ZWNJ, "نمی" + ZWNJ)))
 
 
-def vocalize(word: str, phonemes: str | None, vowels: bool, following: str = "", chosen: str = "") -> str:
-    """``chosen`` is the user's own way to write the word: it is used as it is, with an ezafe where one belongs."""
+def vocalize(
+    word: str, phonemes: str | None, vowels: bool, following: str = "", chosen: str = "", linked: bool | None = None
+) -> str:
+    """``chosen`` is the user's own way to write the word: it is used as it is, with an ezafe where one belongs.
+    ``linked`` says whether it takes an ezafe; without it the phonemes decide."""
     if word in ("و", "تو") or any(c in MARKS and c != TANVIN for c in word):
         return word  # «و» is o or va, «تو» is to or tu; and the writer's own marks win
     stem, ezafe = split_ezafe(phonemes or "", word)
     if len(sure := readings().get(word, [])) == 1:  # one usual reading: surer than the G2P model's
         stem = sure[0]
     if not stem:
-        return chosen or (KNOWN.get(word, word) if vowels else word)
+        out = chosen or (KNOWN.get(word, word) if vowels else word)
+        return add_ezafe(out, "", "ye" if word[-1] in "هاآو" else "e") if linked and ezafe_fits(word, following) else out
     # کتاب‌های: the final ی is the ezafe's own glide.
     glide = "y" if ezafe == "ye" and word[-1] == "ی" and not stem.endswith("i") else ""
     marks = align(word, stem + glide)
+    if linked is not None:
+        ezafe = ("ye" if stem[-1] in "aeoAiu" else "e") if linked else ""
     if marks is None and word not in KNOWN and not chosen:
-        return word
+        return add_ezafe(word, stem, ezafe) if linked and ezafe_fits(word, following) else word
     out = chosen or (KNOWN.get(word) or "".join(c + m for c, m in zip(word, marks)) if vowels else word)
     return add_ezafe(out, stem, ezafe) if ezafe_fits(word, following) else out
 

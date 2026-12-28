@@ -150,7 +150,7 @@ ZONOS3-Small شصت‌ویک میلیارد پارامتر دارد و موتو�
 
 1. نویسه‌های عربی، نیم‌فاصله، اعداد، تاریخ، ساعت، مبلغ و واحدها را به شکل گفتاری فارسی می‌نویسد.
 2. کلمات تک‌تلفظی را از فرهنگی می‌خواند که از دادهٔ آزاد [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) ساخته شده است.
-3. با مدل [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny) کلمات چندخوانشی و جای کسرهٔ اضافه را پیدا می‌کند.
+3. با مدل [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny) کلمات چندخوانشی و جای کسرهٔ اضافه را پیدا می‌کند. با `python -m hamava.download ezafe` (نیم گیگابایت، اختیاری) جای کسره را دو مدل دقیق‌تر، [persian-ezafe-albert](https://huggingface.co/abreza/persian-ezafe-albert) و [Persian-Ezafe-ParsBERT](https://huggingface.co/Nimruz/Persian-Ezafe-ParsBERT)، تعیین می‌کنند.
 4. کسرهٔ اضافه و اعراب را به متن برمی‌گرداند.
 
 | سطح | نمونه |

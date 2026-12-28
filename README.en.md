@@ -105,7 +105,7 @@ ZONOS3-Small has 61 billion parameters and its official engine needs an H100. It
 
 ## Persian
 
-Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. Words with one usual reading come from a dictionary built from the open [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) data. Mistakes remain: open "Check and fix pronunciations", press the wrong word and choose the right reading, for this text or for good.
+Persian script leaves out short vowels and the ezafe, so the model has to guess them. HamAva spells out numbers, dates, times, money and units, finds the pronunciation with [persian-g2p-tiny](https://huggingface.co/mehdi-hf/persian-g2p-tiny), and puts the ezafe and vowels back on the text. Words with one usual reading come from a dictionary built from the open [HomoRich](https://huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian) data. `python -m hamava.download ezafe` (0.5 GB, optional) adds two models that place the ezafe better: [persian-ezafe-albert](https://huggingface.co/abreza/persian-ezafe-albert) and [Persian-Ezafe-ParsBERT](https://huggingface.co/Nimruz/Persian-Ezafe-ParsBERT). Mistakes remain: open "Check and fix pronunciations", press the wrong word and choose the right reading, for this text or for good.
 
 ### Stories with several characters
 

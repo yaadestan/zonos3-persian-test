@@ -221,6 +221,7 @@ _MULTIPLE = re.compile(r"(?<![\w.,/])\d+[abcnxyz](?!\w)")
 _SLASH = re.compile(r"(?<![\w.,/])(\d{1,3})/(\d{1,3})(?![\w/])")
 _OPERATOR = re.compile(
     rf"[{re.escape(_SIGNS)}]|(?<![A-Za-z])[a-z] ?[-+*/−] ?[a-z\d](?![A-Za-z])|(?<![A-Za-z])[A-Za-z]_[A-Za-z\d](?![A-Za-z])|\d ?[+*×÷] ?\d"
+    r"|(?<![A-Za-z])(?:sin|cos|tan|cot|log|ln) ?(?:[\d(]|[a-z](?![A-Za-z]))"
 )
 
 
@@ -243,10 +244,10 @@ def speak_formulas(text: str) -> str:
 
     def slash(match: re.Match) -> str:
         over, under = int(match[1]), int(match[2])
-        if 0 < over < under <= 100:
+        if 0 < over < under and (under <= 10 or under == 100 or over == 1):
             return fraction_words(cardinal(over), cardinal(under))
         # Persian writes the decimal point as a slash: a grade of ۱۸/۵.
-        return decimal(match[1], match[2]) if over >= under > 0 and len(match[2]) < 3 else match[0]
+        return decimal(match[1], match[2]) if under > 0 and len(match[2]) < 3 else match[0]
 
     text = _BARE.sub(bare, _DELIMITED.sub(delimited, text))
     return _SLASH.sub(slash, _MULTIPLE.sub(lambda m: read_formula(m[0]) or m[0], text))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
+from functools import partial
 
 from .diacritics import MARKS as MARK_SET
 from .diacritics import choices, match_words, vocalize
@@ -99,7 +100,10 @@ def _apply_lexicon(text: str, lexicon: Mapping[str, str]) -> str:
     return re.sub(rf"(?<![{edge}])(?:{keys})(?![{edge}])", lambda m: lexicon[m[0]], text)
 
 
-def _vocalize_phrase(phrase: str, level: str, g2p: Callable[[str], str], chosen: Mapping[str, str]) -> str:
+def _vocalize_phrase(
+    phrase: str, level: str, g2p: Callable[[str], str], chosen: Mapping[str, str], linked: Mapping[int, bool], at: int
+) -> str:
+    """``linked`` tells which words of the text take an ezafe; the phrase starts at ``at``."""
     matches = list(_WORD.finditer(phrase))
     out, end = [], 0
     for start in range(0, len(matches), MAX_WORDS):
@@ -112,15 +116,24 @@ def _vocalize_phrase(phrase: str, level: str, g2p: Callable[[str], str], chosen:
         for match, phonemes, following in zip(group, spoken, [*words[1:], ""]):
             out.append(phrase[end : match.start()])
             vowels = level == "full" or (level == "smart" and _bare(match[0]) in HOMOGRAPHS)
-            out.append(vocalize(match[0], phonemes, vowels, following, chosen.get(match[0], "")))
+            out.append(vocalize(match[0], phonemes, vowels, following, chosen.get(match[0], ""), linked.get(at + match.start())))
             end = match.end()
     return "".join(out) + phrase[end:]
 
 
+def _marked(match: re.Match, *, level, g2p, chosen, linked) -> str:
+    return _vocalize_phrase(match[0], level, g2p, chosen, linked, match.start())
+
+
 def prepare(
-    text: str, level: str = "smart", lexicon: Mapping[str, str] | None = None, g2p: Callable[[str], str] | None = None
+    text: str,
+    level: str = "smart",
+    lexicon: Mapping[str, str] | None = None,
+    g2p: Callable[[str], str] | None = None,
+    ezafe: Callable[[str], Mapping[int, bool]] | None = None,
 ) -> str:
-    """Persian ``text`` as it should be sent to the TTS model. English text and [tags] pass through."""
+    """Persian ``text`` as it should be sent to the TTS model. English text and [tags] pass through.
+    ``ezafe`` finds the words with an ezafe better than ``g2p``, which decides without it."""
     if level not in LEVELS:
         raise ValueError(f"level must be one of {', '.join(LEVELS)}")
     if level == "off" or not has_persian(text):
@@ -136,7 +149,8 @@ def prepare(
             if level != "normalize":
                 if g2p is None:
                     raise ValueError(f"level {level!r} needs the G2P model")
-                piece = _PHRASE.sub(lambda m: _vocalize_phrase(m[0], level, g2p, chosen), piece)
+                linked = ezafe(piece) if ezafe and has_persian(piece) else {}
+                piece = _PHRASE.sub(partial(_marked, level=level, g2p=g2p, chosen=chosen, linked=linked), piece)
         pieces.append(piece)
     return "".join(pieces)
 

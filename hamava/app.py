@@ -22,8 +22,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__, backends, benchmark, config, download, hardware, pokka
-from .download import G2P_PATH
+from .download import EZAFE_REPOS, G2P_PATH, ezafe_ready
 from .fa import prepare, pronounce, similarity, split_words
+from .fa.ezafe import Ezafe
 from .fa.g2p import G2P
 from .loudness import level_wav
 
@@ -208,9 +209,16 @@ def _g2p() -> G2P:
     return G2P(G2P_PATH)
 
 
+@lru_cache(maxsize=1)
+def _ezafe() -> Ezafe:
+    return Ezafe(list(EZAFE_REPOS.values()))
+
+
 def _prepare(text: str, level: str) -> str:
     needs_model = level in ("ezafe", "smart", "full")
-    return prepare(text, level, config.read_json(config.LEXICON), _g2p() if needs_model else None)
+    if not needs_model:
+        return prepare(text, level, config.read_json(config.LEXICON))
+    return prepare(text, level, config.read_json(config.LEXICON), _g2p(), _ezafe() if ezafe_ready() else None)
 
 
 def _backend(request: Request):
