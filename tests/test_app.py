@@ -281,3 +281,11 @@ def test_pronunciation_tags_go_to_the_model_and_not_to_the_page(client, monkeypa
     answer = client.post("/api/speech", json={"text": "این گُله", "level": "normalize"}).json()
     assert answer["text"] == "این گُله"
     assert json.loads(seen[0].content)["messages"][0]["content"] == "این گُله [گُله pronounced gole]"
+
+
+def test_ezafe_needs_a_tokenizers_version_it_knows(monkeypatch):
+    from hamava import download
+
+    for version, fits in (("0.23.3", True), ("1.0.1", False)):
+        monkeypatch.setattr(download.importlib.metadata, "version", lambda name, version=version: version)
+        assert download.tokenizers_fit() is fits

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -115,14 +116,22 @@ def g2p() -> None:
         fetch(G2P_REPO, tree(G2P_REPO)["model.safetensors"], G2P_PATH)
 
 
+def tokenizers_fit() -> bool:
+    """Version 1 of tokenizers has another interface, which the ezafe tagger does not know."""
+    try:
+        return int(importlib.metadata.version("tokenizers").split(".")[0]) < 1
+    except importlib.metadata.PackageNotFoundError:
+        return False
+
+
 def ezafe_ready() -> bool:
     here = all((folder / name).exists() for folder in EZAFE_REPOS.values() for name in EZAFE_FILES)
-    return here and importlib.util.find_spec("tokenizers") is not None
+    return here and tokenizers_fit()
 
 
 def ezafe() -> None:
-    if not importlib.util.find_spec("tokenizers"):
-        pip("tokenizers>=0.20")
+    if not tokenizers_fit():
+        pip("tokenizers>=0.20,<1")
     for repo, folder in EZAFE_REPOS.items():
         files = tree(repo)
         for name in EZAFE_FILES:
