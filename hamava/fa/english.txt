@@ -27,7 +27,7 @@ twitter	توییتر
 facebook	فیسبوک
 linkedin	لینکدین
 chatgpt	چَت جی‌پی‌تی
-openai	اوپِن اِی‌آی
+openai	اُپِن اِی‌آی
 claude	کِلود
 amazon	آمازون
 netflix	نِتفلیکس
@@ -52,7 +52,7 @@ download	دانلود
 upload	آپلود
 update	آپدِیت
 upgrade	آپگِرِید
-backup	بَک‌آپ
+backup	بَکاپ
 restart	ری‌اِستارت
 reset	ریسِت
 install	اینستال
